@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '../i18n';
 
 const polar = (cx, cy, radius, angle, value) => {
   const rad = ((angle - 90) * Math.PI) / 180;
@@ -6,6 +7,7 @@ const polar = (cx, cy, radius, angle, value) => {
 };
 
 export function Radar({ labels, series, size = 260 }) {
+  const { t } = useI18n();
   const cx = size / 2;
   const cy = size / 2 + 4;
   const radius = size / 2 - 38;
@@ -14,13 +16,13 @@ export function Radar({ labels, series, size = 260 }) {
   const rings = [0.25, 0.5, 0.75, 1];
 
   return (
-    <svg width="100%" viewBox={`0 0 ${size} ${size + 8}`} role="img" aria-label="特征雷达图">
+    <svg width="100%" viewBox={`-20 0 ${size + 40} ${size + 10}`} role="img" aria-label={t('特征雷达图')}>
       {rings.map((ring) => (
         <polygon
           key={ring}
           points={labels.map((_, i) => polar(cx, cy, radius, i * step, ring * 100).join(',')).join(' ')}
           fill="none"
-          stroke="#1d2b45"
+          stroke="var(--rule)"
           strokeWidth="1"
         />
       ))}
@@ -29,11 +31,11 @@ export function Radar({ labels, series, size = 260 }) {
         const [lx, ly] = polar(cx, cy, radius + 20, i * step, 100);
         return (
           <g key={label}>
-            <line x1={cx} y1={cy} x2={x} y2={y} stroke="#1d2b45" strokeWidth="1" />
+            <line x1={cx} y1={cy} x2={x} y2={y} stroke="var(--rule)" strokeWidth="1" />
             <text
               x={lx}
               y={ly}
-              fill="#7f90ad"
+              fill="var(--dim)"
               fontSize="10"
               textAnchor={Math.abs(lx - cx) < 6 ? 'middle' : lx > cx ? 'start' : 'end'}
               dominantBaseline="middle"
@@ -47,7 +49,7 @@ export function Radar({ labels, series, size = 260 }) {
         const points = s.values.map((v, i) => polar(cx, cy, radius, i * step, v).join(',')).join(' ');
         return (
           <g key={s.name}>
-            <polygon points={points} fill={s.color} fillOpacity="0.16" stroke={s.color} strokeWidth="2" strokeLinejoin="round" />
+            <polygon points={points} fill={s.color} fillOpacity="0.14" stroke={s.color} strokeWidth="2" strokeLinejoin="round" />
             {s.values.map((v, i) => {
               const [x, y] = polar(cx, cy, radius, i * step, v);
               return <circle key={i} cx={x} cy={y} r="2.6" fill={s.color} />;
@@ -59,7 +61,7 @@ export function Radar({ labels, series, size = 260 }) {
         {series.map((s, i) => (
           <g key={s.name} transform={`translate(${i * 78}, 0)`}>
             <rect width="8" height="8" rx="2" y="-6" fill={s.color} />
-            <text x="13" y="2" fontSize="10" fill="#7f90ad">{s.name}</text>
+            <text x="13" y="2" fontSize="10" fill="var(--dim)">{s.name}</text>
           </g>
         ))}
       </g>
@@ -74,7 +76,7 @@ export function Gauge({ value = 0, label = '', size = 108 }) {
   return (
     <div className="gauge">
       <svg width={size} height={size} viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="#1a2740" strokeWidth="7" />
+        <circle cx="50" cy="50" r={radius} fill="none" stroke="var(--sheet-3)" strokeWidth="7" />
         <circle
           cx="50" cy="50" r={radius} fill="none" stroke="url(#gaugeGrad)" strokeWidth="7"
           strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset}
@@ -82,11 +84,11 @@ export function Gauge({ value = 0, label = '', size = 108 }) {
         />
         <defs>
           <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#4d7df6" />
-            <stop offset="100%" stopColor="#34d6c0" />
+            <stop offset="0%" stopColor="var(--blueprint)" />
+            <stop offset="100%" stopColor="var(--signal)" />
           </linearGradient>
         </defs>
-        <text x="50" y="54" textAnchor="middle" fontSize="18" fill="#e8eefb" fontFamily="monospace">
+        <text x="50" y="54" textAnchor="middle" fontSize="18" fill="var(--ink)" fontFamily="var(--font-mono)">
           {Math.round(value)}
         </text>
       </svg>
@@ -104,16 +106,16 @@ export function Bars({ data, height = 120, unit = '' }) {
     <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height, paddingTop: 8 }}>
       {data.map((d) => (
         <div key={d.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, minWidth: 0 }}>
-          <div style={{ fontSize: 10, color: '#8fa1bd', fontFamily: 'monospace' }}>{d.value}{unit}</div>
+          <div style={{ fontSize: 10, color: 'var(--dim)', fontFamily: 'var(--font-mono)' }}>{d.value}{unit}</div>
           <div
             style={{
-              width: '100%', maxWidth: 34, height: Math.max(4, (d.value / max) * (height - 42)),
-              borderRadius: '5px 5px 2px 2px',
-              background: 'linear-gradient(180deg, #5b8cff, #2f4f9e)',
+              width: '100%', maxWidth: 32, height: Math.max(4, (d.value / max) * (height - 42)),
+              borderRadius: '4px 4px 1px 1px',
+              background: 'var(--blueprint)', opacity: 0.82,
             }}
             title={`${d.label}: ${d.value}${unit}`}
           />
-          <div style={{ fontSize: 10, color: '#6c7c99', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
+          <div style={{ fontSize: 10, color: 'var(--dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%', fontFamily: 'var(--font-mono)' }}>
             {d.label}
           </div>
         </div>

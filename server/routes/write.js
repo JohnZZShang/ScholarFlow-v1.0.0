@@ -1,12 +1,48 @@
 import { Router } from 'express';
 import { all, one, run, now, json } from '../db.js';
 import { buildProfile, compareToProfile, styleMetrics, METRICS } from '../lib/analysis.js';
-import { aiJSON } from '../ai/provider.js';
+import { aiJSON, aiText, resolveConfig } from '../ai/provider.js';
 import { prompts } from '../ai/prompts.js';
 import { mockStyleNarrative } from '../ai/mock.js';
 import { clip } from '../lib/text.js';
+import { listSkills, skillPrompt } from '../skills/index.js';
 
 export const writeRouter = Router();
+
+writeRouter.get('/skills', (req, res) => {
+  const model = resolveConfig('write');
+  res.json({
+    skills: listSkills(),
+    ready: Boolean(model),
+    model: model ? { name: model.name, model: model.model } : null,
+  });
+});
+
+writeRouter.post('/rewrite', async (req, res) => {
+  const { text, skill } = req.body || {};
+  const source = String(text || '').trim();
+  if (source.length < 60) return res.status(400).json({ error: '至少粘贴 60 字，才能做语体改写' });
+  if (source.length > 12000) return res.status(400).json({ error: '单次改写上限 12000 字，请分段处理' });
+  const preset = skillPrompt(skill);
+  if (!preset) return res.status(400).json({ error: '未知的写作技能' });
+  if (!resolveConfig('write')) {
+    return res.status(409).json({ error: '该技能需要大模型：请先在左下角「模型设置」中配置模型，并为「论文写作」选择模型' });
+  }
+
+  const result = await aiText({ system: preset.system, user: source, module: 'write', temperature: 0.55 });
+  if (!result.text) {
+    return res.status(502).json({ error: `改写失败：${result.warning || '模型没有返回内容'}`, model: result.modelName });
+  }
+  const cleaned = result.text.replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/, '').trim();
+  res.json({
+    rewritten: cleaned,
+    skill: { id: preset.id, name: preset.name, lang: preset.lang },
+    provider: result.provider,
+    modelName: result.modelName,
+    before: styleMetrics(source),
+    after: styleMetrics(cleaned),
+  });
+});
 
 writeRouter.get('/corpus', (req, res) => {
   const rows = all('SELECT * FROM corpus ORDER BY field ASC, id ASC');
@@ -76,6 +112,7 @@ writeRouter.post('/analyze', async (req, res) => {
     ...prompts.style(compared.rows, String(text)),
     fallback,
     temperature: 0.4,
+    module: 'write',
   });
   res.json({
     ...compared,

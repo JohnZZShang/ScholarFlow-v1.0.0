@@ -1,0 +1,137 @@
+[
+  {
+    "dir": "zh2en",
+    "match": "^(.+?)(?:会|可|能)?显著降低(.+)$",
+    "out": "$1 significantly reduces $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^(.+?)(?:会|可|能)?显著提高(.+)$",
+    "out": "$1 significantly increases $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^(.+?)(?:会|可|能)?显著增加(.+)$",
+    "out": "$1 significantly increases $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^(.+?)(?:会|可|能)?显著减少(.+)$",
+    "out": "$1 significantly decreases $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^(.+?)(?:会|可|能)?显著改善(.+)$",
+    "out": "$1 significantly improves $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^本研究(表明|发现|显示)[，,]?(.+)$",
+    "out": "This study shows that $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^(结果|研究结果)(表明|显示|发现)[，,]?(.+)$",
+    "out": "The results show that $3."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^本文(提出|构建|设计|开发)了?(.+)$",
+    "out": "This paper proposes $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^(结果|研究结果)(表明|显示|发现)(.+)$",
+    "out": "The results show that $3."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^(因此|所以)(.+)$",
+    "out": "Therefore, $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^(然而|但是)(.+)$",
+    "out": "However, $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^(此外|另外)(.+)$",
+    "out": "In addition, $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^与(.+?)相比(.+)$",
+    "out": "Compared with $1, $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^在(.+?)中(.+)$",
+    "out": "In $1, $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^随着(.+?)，?(.+)$",
+    "out": "With $1, $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^为了(.+?)，?(.+)$",
+    "out": "To $1, $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^我们(发现|认为|提出)(.+)$",
+    "out": "We find that $2."
+  },
+  {
+    "dir": "zh2en",
+    "match": "^本研究(.+)$",
+    "out": "This study $1."
+  },
+  {
+    "dir": "en2zh",
+    "match": "^We (propose|present|develop) (.+)$",
+    "out": "本文提出$2。"
+  },
+  {
+    "dir": "en2zh",
+    "match": "^This (paper|study) (proposes|presents|investigates) (.+)$",
+    "out": "本文研究$3。"
+  },
+  {
+    "dir": "en2zh",
+    "match": "^The results (show|indicate|suggest) that (.+)$",
+    "out": "结果表明，$2。"
+  },
+  {
+    "dir": "en2zh",
+    "match": "^However,? (.+)$",
+    "out": "然而，$1。"
+  },
+  {
+    "dir": "en2zh",
+    "match": "^Therefore,? (.+)$",
+    "out": "因此，$1。"
+  },
+  {
+    "dir": "en2zh",
+    "match": "^In addition,? (.+)$",
+    "out": "此外，$1。"
+  },
+  {
+    "dir": "en2zh",
+    "match": "^Compared with (.+?), (.+)$",
+    "out": "与$1相比，$2。"
+  },
+  {
+    "dir": "en2zh",
+    "match": "^In this study,? (.+)$",
+    "out": "本研究中，$1。"
+  },
+  {
+    "dir": "en2zh",
+    "match": "^We (found|observed) that (.+)$",
+    "out": "我们发现，$1。"
+  }
+]

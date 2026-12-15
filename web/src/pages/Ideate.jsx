@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api, fmtDate } from '../api';
 import { Btn, Panel, Pill, Empty, Field, ScoreBar, CopyBtn, Tabs } from '../components/UI';
 import { useNotify } from '../App';
+import { useI18n } from '../i18n';
 
 const STEPS = [
   {
@@ -64,6 +65,7 @@ const FIELDS = [
 ];
 
 export default function Ideate({ go }) {
+  const { t } = useI18n();
   const notify = useNotify();
   const [ideas, setIdeas] = useState([]);
   const [form, setForm] = useState(EMPTY);
@@ -98,7 +100,7 @@ export default function Ideate({ go }) {
       setForm(EMPTY);
       setStep(0);
       if (data.warning) notify(data.warning, 'error');
-      else notify('研究问题已生成，并完成可测量性评分');
+      else notify(t('研究问题已生成，并完成可测量性评分'));
       await loadIdeas();
     } catch (e) {
       notify(e.message, 'error');
@@ -116,7 +118,7 @@ export default function Ideate({ go }) {
     try {
       await api(`/ideas/${id}`, { method: 'DELETE' });
       if (active?.id === id) setActive(null);
-      notify('已删除');
+      notify(t('已删除'));
       loadIdeas();
     } catch (e) {
       notify(e.message, 'error');
@@ -124,30 +126,34 @@ export default function Ideate({ go }) {
   };
 
   const current = STEPS[step];
-  const previewQuestion = `在${form.population || '〔研究对象〕'}中，与${form.comparison || '〔对照条件〕'}相比，${
-    form.exposure || '〔自变量〕'}是否会改变${form.outcome || '〔结局指标〕'}？`;
+  const previewQuestion = t('在{population}中，与{comparison}相比，{exposure}是否会改变{outcome}？', {
+    population: form.population || t('〔研究对象〕'),
+    comparison: form.comparison || t('〔对照条件〕'),
+    exposure: form.exposure || t('〔自变量〕'),
+    outcome: form.outcome || t('〔结局指标〕'),
+  });
   const canGenerate = form.phenomenon.trim().length >= 10 && form.outcome.trim().length >= 4;
 
   return (
     <div>
       <div className="page-head">
         <div>
-          <div className="eyebrow">MODULE 02 · QUESTION</div>
-          <h1 className="page-title">想法点子 · 把模糊的念头问成一个问题</h1>
+          <div className="eyebrow">STAGE 02 / 05 · QUESTION</div>
+          <h1 className="page-title">{t('想法点子 · 把模糊的念头问成一个问题')}</h1>
           <p className="page-desc">
-            大多数本科课题失败，不是因为做不出来，而是因为一开始就没问清楚。这个模块用五步把你的直觉逼成含人群、暴露、对照、结局的可检验问题，并给出可测量性评分。
+            {t('大多数本科课题失败，不是因为做不出来，而是因为一开始就没问清楚。这个模块用五步把你的直觉逼成含人群、暴露、对照、结局的可检验问题，并给出可测量性评分。')}
           </p>
         </div>
         <div className="row">
-          <Pill tone="accent">五步引导</Pill>
-          <Pill tone="accent">实时措辞检查</Pill>
-          <Pill tone="accent">五维评分</Pill>
+          <Pill tone="accent">{t('五步引导')}</Pill>
+          <Pill tone="accent">{t('实时措辞检查')}</Pill>
+          <Pill tone="accent">{t('五维评分')}</Pill>
         </div>
       </div>
 
       <div className="grid grid-side">
         <div className="col">
-          <Panel title="我的研究问题" subtitle={`${ideas.length} 个`}>
+          <Panel title={t('我的研究问题')} subtitle={t('{n} 个', { n: ideas.length })}>
             {ideas.length ? (
               <div className="list scroll-y">
                 {ideas.map((idea) => (
@@ -156,24 +162,24 @@ export default function Ideate({ go }) {
                     <div style={{ minWidth: 0 }}>
                       <div className="list-title">{idea.title}</div>
                       <div className="list-meta">
-                        {fmtDate(idea.updatedAt)} · 综合 {idea.scores?.total ?? '—'} 分
+                        {fmtDate(idea.updatedAt)} · {t('综合 {score} 分', { score: idea.scores?.total ?? '—' })}
                       </div>
                     </div>
                     <button type="button" className="btn btn-sm btn-ghost"
-                      onClick={(e) => { e.stopPropagation(); removeIdea(idea.id); }}>删除</button>
+                      onClick={(e) => { e.stopPropagation(); removeIdea(idea.id); }}>{t('删除')}</button>
                   </div>
                 ))}
               </div>
             ) : (
-              <Empty title="还没有保存的问题" desc="完成右侧五步向导，第一个问题就会被记录在这里。" />
+              <Empty title={t('还没有保存的问题')} desc={t('完成右侧五步向导，第一个问题就会被记录在这里。')} />
             )}
           </Panel>
 
-          <Panel title="为什么先问清楚">
+          <Panel title={t('为什么先问清楚')}>
             <ul className="small muted" style={{ paddingLeft: 18, margin: 0, lineHeight: 1.9 }}>
-              <li>“熬夜影响学习”无法被反驳，也无法被测量。</li>
-              <li>加上人群、暴露剂量、对照与结局，它才变成一个实验。</li>
-              <li>问题越具体，样本量、统计方法与伦理审查都越容易通过。</li>
+              <li>{t('“熬夜影响学习”无法被反驳，也无法被测量。')}</li>
+              <li>{t('加上人群、暴露剂量、对照与结局，它才变成一个实验。')}</li>
+              <li>{t('问题越具体，样本量、统计方法与伦理审查都越容易通过。')}</li>
             </ul>
           </Panel>
         </div>
@@ -181,7 +187,7 @@ export default function Ideate({ go }) {
         <div className="col">
           <Panel>
             <Tabs
-              tabs={[{ id: 'wizard', label: '五步向导' }, { id: 'detail', label: active ? '问题详情' : '问题详情（空）' }]}
+              tabs={[{ id: 'wizard', label: t('五步向导') }, { id: 'detail', label: active ? t('问题详情') : t('问题详情（空）') }]}
               value={view}
               onChange={setView}
             />
@@ -194,20 +200,20 @@ export default function Ideate({ go }) {
                   ))}
                 </div>
                 <div className="row-between" style={{ marginBottom: 4 }}>
-                  <Pill tone="accent">第 {step + 1} / 5 步 · {current.name}</Pill>
-                  <span className="dim small">{current.fields.length} 个字段</span>
+                  <Pill tone="accent">{t('第 {step} / 5 步 · {name}', { step: step + 1, name: t(current.name) })}</Pill>
+                  <span className="dim small">{t('{n} 个字段', { n: current.fields.length })}</span>
                 </div>
-                <h3 style={{ fontSize: 17, margin: '10px 0 6px' }}>{current.title}</h3>
-                <p className="muted small" style={{ marginTop: 0 }}>{current.desc}</p>
+                <h3 style={{ fontSize: 17, margin: '10px 0 6px' }}>{t(current.title)}</h3>
+                <p className="muted small" style={{ marginTop: 0 }}>{t(current.desc)}</p>
 
                 {current.fields.map((key) => {
                   const meta = FIELDS.find(([k]) => k === key);
                   return (
-                    <Field key={key} label={meta[1]} hint={meta[0] === current.main ? meta[2] : undefined}>
+                    <Field key={key} label={t(meta[1])} hint={meta[0] === current.main ? t(meta[2]) : undefined}>
                       <textarea
                         rows={key === 'phenomenon' ? 5 : 3}
                         value={form[key]}
-                        placeholder={meta[2]}
+                        placeholder={t(meta[2])}
                         onChange={(e) => update(key, e.target.value)}
                       />
                     </Field>
@@ -216,7 +222,7 @@ export default function Ideate({ go }) {
 
                 {lint?.tips?.length > 0 && (
                   <div className="panel tight" style={{ background: 'rgba(245,184,97,0.06)', borderColor: 'rgba(245,184,97,0.22)' }}>
-                    <div className="small" style={{ color: 'var(--amber)', marginBottom: 6 }}>实时检查</div>
+                    <div className="small" style={{ color: 'var(--amber)', marginBottom: 6 }}>{t('实时检查')}</div>
                     <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
                       {lint.tips.map((tip, i) => <li key={i}>{tip}</li>)}
                     </ul>
@@ -226,19 +232,19 @@ export default function Ideate({ go }) {
 
                 {step === 4 && (
                   <div className="panel tight mt-12" style={{ background: 'var(--panel-2)' }}>
-                    <div className="small dim" style={{ marginBottom: 4 }}>问题预览</div>
+                    <div className="small dim" style={{ marginBottom: 4 }}>{t('问题预览')}</div>
                     <div style={{ fontSize: 13.5, lineHeight: 1.8 }}>{previewQuestion}</div>
                   </div>
                 )}
 
                 <div className="row mt-16">
-                  <Btn onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>上一步</Btn>
+                  <Btn onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>{t('上一步')}</Btn>
                   {step < 4 ? (
-                    <Btn variant="primary" onClick={() => setStep((s) => Math.min(4, s + 1))}>下一步</Btn>
+                    <Btn variant="primary" onClick={() => setStep((s) => Math.min(4, s + 1))}>{t('下一步')}</Btn>
                   ) : (
-                    <Btn variant="primary" loading={busy} onClick={generate} disabled={!canGenerate}>生成研究问题并评分</Btn>
+                    <Btn variant="primary" loading={busy} onClick={generate} disabled={!canGenerate}>{t('生成研究问题并评分')}</Btn>
                   )}
-                  <span className="dim small">生成后会自动记录，并可直接进入实验设计</span>
+                  <span className="dim small">{t('生成后会自动记录，并可直接进入实验设计')}</span>
                 </div>
               </div>
             )}
@@ -247,42 +253,42 @@ export default function Ideate({ go }) {
               active ? (
                 <div>
                   <div className="row-between" style={{ marginBottom: 8 }}>
-                    <Pill tone="teal">{active.domain || '未填写领域'}</Pill>
+                    <Pill tone="teal">{active.domain || t('未填写领域')}</Pill>
                     <span className="dim small">{fmtDate(active.updatedAt)}</span>
                   </div>
                   <h3 style={{ fontSize: 17, lineHeight: 1.6, margin: '4px 0 12px' }}>{active.structured?.question}</h3>
                   <div className="row" style={{ marginBottom: 14 }}>
-                    <CopyBtn text={active.structured?.question || ''} label="复制问题" />
-                    <Btn size="sm" variant="primary" onClick={() => go('design', { ideaId: active.id })}>去设计实验</Btn>
+                    <CopyBtn text={active.structured?.question || ''} label={t('复制问题')} />
+                    <Btn size="sm" variant="primary" onClick={() => go('design', { ideaId: active.id })}>{t('去设计实验')}</Btn>
                   </div>
 
                   <div className="grid grid-2">
                     <div>
-                      <div className="panel-title" style={{ fontSize: 13, marginBottom: 10 }}>五维评分</div>
-                      <ScoreBar label="具体性" value={active.scores?.specificity ?? 0} />
-                      <ScoreBar label="可测量性" value={active.scores?.measurability ?? 0} />
-                      <ScoreBar label="新颖性" value={active.scores?.novelty ?? 0} />
-                      <ScoreBar label="可行性" value={active.scores?.feasibility ?? 0} />
-                      <ScoreBar label="重要性" value={active.scores?.significance ?? 0} />
+                      <div className="panel-title" style={{ fontSize: 13, marginBottom: 10 }}>{t('五维评分')}</div>
+                      <ScoreBar label={t('具体性')} value={active.scores?.specificity ?? 0} />
+                      <ScoreBar label={t('可测量性')} value={active.scores?.measurability ?? 0} />
+                      <ScoreBar label={t('新颖性')} value={active.scores?.novelty ?? 0} />
+                      <ScoreBar label={t('可行性')} value={active.scores?.feasibility ?? 0} />
+                      <ScoreBar label={t('重要性')} value={active.scores?.significance ?? 0} />
                       <div className="divider" />
-                      <ScoreBar label="综合" value={active.scores?.total ?? 0} />
+                      <ScoreBar label={t('综合')} value={active.scores?.total ?? 0} />
                     </div>
                     <div>
-                      <div className="panel-title" style={{ fontSize: 13, marginBottom: 10 }}>结构化要素</div>
+                      <div className="panel-title" style={{ fontSize: 13, marginBottom: 10 }}>{t('结构化要素')}</div>
                       <dl className="kv">
-                        <dt>研究对象</dt><dd>{active.structured?.population || '—'}</dd>
-                        <dt>自变量</dt><dd>{active.structured?.exposure || '—'}</dd>
-                        <dt>对照</dt><dd>{active.structured?.comparison || '—'}</dd>
-                        <dt>结局</dt><dd>{active.structured?.outcome || '—'}</dd>
-                        <dt>机制</dt><dd>{active.structured?.mechanism || '—'}</dd>
-                        <dt>可行性</dt><dd>{active.structured?.feasibility || '—'}</dd>
+                        <dt>{t('研究对象')}</dt><dd>{active.structured?.population || '—'}</dd>
+                        <dt>{t('自变量')}</dt><dd>{active.structured?.exposure || '—'}</dd>
+                        <dt>{t('对照')}</dt><dd>{active.structured?.comparison || '—'}</dd>
+                        <dt>{t('结局')}</dt><dd>{active.structured?.outcome || '—'}</dd>
+                        <dt>{t('机制')}</dt><dd>{active.structured?.mechanism || '—'}</dd>
+                        <dt>{t('可行性')}</dt><dd>{active.structured?.feasibility || '—'}</dd>
                       </dl>
                     </div>
                   </div>
 
                   {active.structured?.gaps?.length > 0 && (
                     <div className="panel tight mt-12" style={{ background: 'rgba(240,113,120,0.05)', borderColor: 'rgba(240,113,120,0.2)' }}>
-                      <div className="small" style={{ color: 'var(--red)', marginBottom: 6 }}>还需要补齐</div>
+                      <div className="small" style={{ color: 'var(--red)', marginBottom: 6 }}>{t('还需要补齐')}</div>
                       <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
                         {active.structured.gaps.map((g, i) => <li key={i}>{g}</li>)}
                       </ul>
@@ -291,17 +297,17 @@ export default function Ideate({ go }) {
 
                   {active.scores?.notes?.length > 0 && (
                     <div className="mt-12">
-                      <div className="small dim" style={{ marginBottom: 6 }}>评分理由</div>
+                      <div className="small dim" style={{ marginBottom: 6 }}>{t('评分理由')}</div>
                       <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
                         {active.scores.notes.map((n, i) => <li key={i}>{n}</li>)}
                       </ul>
                     </div>
                   )}
 
-                  <div className="quote mt-12">下一步：{active.structured?.next}</div>
+                  <div className="quote mt-12">{t('下一步：{next}', { next: active.structured?.next })}</div>
                 </div>
               ) : (
-                <Empty title="还没有选中的问题" desc="先在向导里完成五步，或在左侧选择一个问题。" />
+                <Empty title={t('还没有选中的问题')} desc={t('先在向导里完成五步，或在左侧选择一个问题。')} />
               )
             )}
           </Panel>

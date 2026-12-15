@@ -8,6 +8,9 @@ import { ideateRouter } from './routes/ideate.js';
 import { designRouter } from './routes/design.js';
 import { analyzeRouter } from './routes/analyze.js';
 import { writeRouter } from './routes/write.js';
+import { modelsRouter } from './routes/models.js';
+import { translateRouter } from './routes/translate.js';
+import { langOf, translateError } from './i18n.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 5178);
@@ -15,8 +18,22 @@ const DIST = path.resolve(process.cwd(), 'dist');
 
 app.use(express.json({ limit: '30mb' }));
 
+// language + error-message translation for API responses
+app.use((req, res, next) => {
+  req.lang = langOf(req);
+  const send = res.json.bind(res);
+  res.json = (body) => {
+    if (req.lang === 'en' && body && typeof body.error === 'string') {
+      const localized = translateError('en', body.error);
+      if (localized !== body.error) body = { ...body, error: localized };
+    }
+    return send(body);
+  };
+  next();
+});
+
 app.get('/api/health', (req, res) => res.json({ ok: true, time: now() }));
-app.get('/api/meta', (req, res) => res.json(aiStatus()));
+app.get('/api/meta', (req, res) => res.json(aiStatus(req.lang)));
 
 app.get('/api/overview', (req, res) => {
   const due = one('SELECT COUNT(*) AS n FROM cards WHERE due <= ?', now())?.n || 0;
@@ -27,6 +44,7 @@ app.get('/api/overview', (req, res) => {
   const runs = one('SELECT COUNT(*) AS n FROM runs')?.n || 0;
   const corpusDocs = one('SELECT COUNT(*) AS n FROM corpus')?.n || 0;
   const fields = one('SELECT COUNT(DISTINCT field) AS n FROM corpus')?.n || 0;
+  const drafts = one('SELECT COUNT(*) AS n FROM drafts')?.n || 0;
   const avgCoverage = Math.round(one('SELECT AVG(coverage) AS v FROM learn_attempts')?.v || 0);
   const recent = [
     ...all('SELECT id, title, created_at FROM learn_sources ORDER BY id DESC LIMIT 3').map((r) => ({
@@ -54,7 +72,7 @@ app.get('/api/overview', (req, res) => {
     .slice(0, 6);
 
   res.json({
-    counts: { due, cards, sources, ideas, protocols, runs, corpusDocs, fields },
+    counts: { due, cards, sources, ideas, protocols, runs, corpusDocs, fields, drafts },
     avgCoverage,
     recent,
     ai: aiStatus(),
@@ -66,6 +84,8 @@ app.use('/api/ideas', ideateRouter);
 app.use('/api/design', designRouter);
 app.use('/api/analyze', analyzeRouter);
 app.use('/api/write', writeRouter);
+app.use('/api/models', modelsRouter);
+app.use('/api/translate', translateRouter);
 
 if (fs.existsSync(DIST)) {
   app.use(express.static(DIST));

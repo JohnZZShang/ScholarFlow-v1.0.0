@@ -1,0 +1,870 @@
+[
+  {
+    "zh": "研究",
+    "en": "research"
+  },
+  {
+    "zh": "科学研究",
+    "en": "scientific research"
+  },
+  {
+    "zh": "实验",
+    "en": "experiment"
+  },
+  {
+    "zh": "假设",
+    "en": "hypothesis"
+  },
+  {
+    "zh": "变量",
+    "en": "variable"
+  },
+  {
+    "zh": "自变量",
+    "en": "independent variable"
+  },
+  {
+    "zh": "因变量",
+    "en": "dependent variable"
+  },
+  {
+    "zh": "控制变量",
+    "en": "control variable"
+  },
+  {
+    "zh": "样本",
+    "en": "sample"
+  },
+  {
+    "zh": "样本量",
+    "en": "sample size"
+  },
+  {
+    "zh": "随机",
+    "en": "random"
+  },
+  {
+    "zh": "随机分配",
+    "en": "random assignment"
+  },
+  {
+    "zh": "随机对照试验",
+    "en": "randomized controlled trial"
+  },
+  {
+    "zh": "对照",
+    "en": "control"
+  },
+  {
+    "zh": "对照组",
+    "en": "control group"
+  },
+  {
+    "zh": "干预",
+    "en": "intervention"
+  },
+  {
+    "zh": "测量",
+    "en": "measurement"
+  },
+  {
+    "zh": "操作化",
+    "en": "operationalization"
+  },
+  {
+    "zh": "统计",
+    "en": "statistics"
+  },
+  {
+    "zh": "统计分析",
+    "en": "statistical analysis"
+  },
+  {
+    "zh": "显著性",
+    "en": "statistical significance"
+  },
+  {
+    "zh": "显著",
+    "en": "significant"
+  },
+  {
+    "zh": "效应量",
+    "en": "effect size"
+  },
+  {
+    "zh": "置信区间",
+    "en": "confidence interval"
+  },
+  {
+    "zh": "相关",
+    "en": "correlation"
+  },
+  {
+    "zh": "因果关系",
+    "en": "causality"
+  },
+  {
+    "zh": "因果",
+    "en": "causal"
+  },
+  {
+    "zh": "机制",
+    "en": "mechanism"
+  },
+  {
+    "zh": "中介",
+    "en": "mediation"
+  },
+  {
+    "zh": "调节",
+    "en": "moderation"
+  },
+  {
+    "zh": "偏倚",
+    "en": "bias"
+  },
+  {
+    "zh": "混杂",
+    "en": "confounding"
+  },
+  {
+    "zh": "效度",
+    "en": "validity"
+  },
+  {
+    "zh": "信度",
+    "en": "reliability"
+  },
+  {
+    "zh": "数据",
+    "en": "data"
+  },
+  {
+    "zh": "数据集",
+    "en": "dataset"
+  },
+  {
+    "zh": "分析",
+    "en": "analysis"
+  },
+  {
+    "zh": "结果",
+    "en": "result"
+  },
+  {
+    "zh": "结论",
+    "en": "conclusion"
+  },
+  {
+    "zh": "讨论",
+    "en": "discussion"
+  },
+  {
+    "zh": "方法",
+    "en": "method"
+  },
+  {
+    "zh": "材料与方法",
+    "en": "materials and methods"
+  },
+  {
+    "zh": "引言",
+    "en": "introduction"
+  },
+  {
+    "zh": "摘要",
+    "en": "abstract"
+  },
+  {
+    "zh": "文献",
+    "en": "literature"
+  },
+  {
+    "zh": "文献综述",
+    "en": "literature review"
+  },
+  {
+    "zh": "引用",
+    "en": "citation"
+  },
+  {
+    "zh": "参考文献",
+    "en": "references"
+  },
+  {
+    "zh": "系统综述",
+    "en": "systematic review"
+  },
+  {
+    "zh": "元分析",
+    "en": "meta-analysis"
+  },
+  {
+    "zh": "模型",
+    "en": "model"
+  },
+  {
+    "zh": "框架",
+    "en": "framework"
+  },
+  {
+    "zh": "算法",
+    "en": "algorithm"
+  },
+  {
+    "zh": "指标",
+    "en": "indicator"
+  },
+  {
+    "zh": "参数",
+    "en": "parameter"
+  },
+  {
+    "zh": "阈值",
+    "en": "threshold"
+  },
+  {
+    "zh": "队列",
+    "en": "cohort"
+  },
+  {
+    "zh": "纵向",
+    "en": "longitudinal"
+  },
+  {
+    "zh": "横断面",
+    "en": "cross-sectional"
+  },
+  {
+    "zh": "病例",
+    "en": "case"
+  },
+  {
+    "zh": "临床",
+    "en": "clinical"
+  },
+  {
+    "zh": "患者",
+    "en": "patient"
+  },
+  {
+    "zh": "受试者",
+    "en": "participant"
+  },
+  {
+    "zh": "参与者",
+    "en": "participant"
+  },
+  {
+    "zh": "药物",
+    "en": "drug"
+  },
+  {
+    "zh": "剂量",
+    "en": "dose"
+  },
+  {
+    "zh": "细胞",
+    "en": "cell"
+  },
+  {
+    "zh": "蛋白质",
+    "en": "protein"
+  },
+  {
+    "zh": "基因",
+    "en": "gene"
+  },
+  {
+    "zh": "基因表达",
+    "en": "gene expression"
+  },
+  {
+    "zh": "通路",
+    "en": "pathway"
+  },
+  {
+    "zh": "薄膜",
+    "en": "thin film"
+  },
+  {
+    "zh": "光谱",
+    "en": "spectrum"
+  },
+  {
+    "zh": "浓度",
+    "en": "concentration"
+  },
+  {
+    "zh": "温度",
+    "en": "temperature"
+  },
+  {
+    "zh": "压力",
+    "en": "pressure"
+  },
+  {
+    "zh": "性能",
+    "en": "performance"
+  },
+  {
+    "zh": "效率",
+    "en": "efficiency"
+  },
+  {
+    "zh": "准确率",
+    "en": "accuracy"
+  },
+  {
+    "zh": "正确率",
+    "en": "accuracy rate"
+  },
+  {
+    "zh": "反应时",
+    "en": "reaction time"
+  },
+  {
+    "zh": "覆盖率",
+    "en": "coverage"
+  },
+  {
+    "zh": "误差",
+    "en": "error"
+  },
+  {
+    "zh": "方差",
+    "en": "variance"
+  },
+  {
+    "zh": "标准差",
+    "en": "standard deviation"
+  },
+  {
+    "zh": "均值",
+    "en": "mean"
+  },
+  {
+    "zh": "中位数",
+    "en": "median"
+  },
+  {
+    "zh": "分布",
+    "en": "distribution"
+  },
+  {
+    "zh": "回归",
+    "en": "regression"
+  },
+  {
+    "zh": "分类",
+    "en": "classification"
+  },
+  {
+    "zh": "聚类",
+    "en": "clustering"
+  },
+  {
+    "zh": "预测",
+    "en": "prediction"
+  },
+  {
+    "zh": "验证",
+    "en": "validation"
+  },
+  {
+    "zh": "可重复性",
+    "en": "reproducibility"
+  },
+  {
+    "zh": "可复现",
+    "en": "reproducible"
+  },
+  {
+    "zh": "伦理",
+    "en": "ethics"
+  },
+  {
+    "zh": "知情同意",
+    "en": "informed consent"
+  },
+  {
+    "zh": "注册",
+    "en": "registration"
+  },
+  {
+    "zh": "提出",
+    "en": "propose"
+  },
+  {
+    "zh": "构建",
+    "en": "construct"
+  },
+  {
+    "zh": "设计",
+    "en": "design"
+  },
+  {
+    "zh": "开发",
+    "en": "develop"
+  },
+  {
+    "zh": "表明",
+    "en": "indicate"
+  },
+  {
+    "zh": "显示",
+    "en": "show"
+  },
+  {
+    "zh": "发现",
+    "en": "find"
+  },
+  {
+    "zh": "认为",
+    "en": "argue"
+  },
+  {
+    "zh": "支持",
+    "en": "support"
+  },
+  {
+    "zh": "提示",
+    "en": "suggest"
+  },
+  {
+    "zh": "导致",
+    "en": "lead to"
+  },
+  {
+    "zh": "影响",
+    "en": "affect"
+  },
+  {
+    "zh": "改善",
+    "en": "improve"
+  },
+  {
+    "zh": "提高",
+    "en": "increase"
+  },
+  {
+    "zh": "降低",
+    "en": "reduce"
+  },
+  {
+    "zh": "增加",
+    "en": "increase"
+  },
+  {
+    "zh": "减少",
+    "en": "decrease"
+  },
+  {
+    "zh": "比较",
+    "en": "compare"
+  },
+  {
+    "zh": "检验",
+    "en": "test"
+  },
+  {
+    "zh": "评估",
+    "en": "evaluate"
+  },
+  {
+    "zh": "观察",
+    "en": "observe"
+  },
+  {
+    "zh": "记录",
+    "en": "record"
+  },
+  {
+    "zh": "纳入",
+    "en": "include"
+  },
+  {
+    "zh": "排除",
+    "en": "exclude"
+  },
+  {
+    "zh": "控制",
+    "en": "control"
+  },
+  {
+    "zh": "校正",
+    "en": "adjust"
+  },
+  {
+    "zh": "解释",
+    "en": "explain"
+  },
+  {
+    "zh": "建议",
+    "en": "recommend"
+  },
+  {
+    "zh": "证明",
+    "en": "demonstrate"
+  },
+  {
+    "zh": "实施",
+    "en": "implement"
+  },
+  {
+    "zh": "应用",
+    "en": "apply"
+  },
+  {
+    "zh": "因此",
+    "en": "therefore"
+  },
+  {
+    "zh": "然而",
+    "en": "however"
+  },
+  {
+    "zh": "此外",
+    "en": "in addition"
+  },
+  {
+    "zh": "但是",
+    "en": "but"
+  },
+  {
+    "zh": "并且",
+    "en": "and"
+  },
+  {
+    "zh": "同时",
+    "en": "meanwhile"
+  },
+  {
+    "zh": "总之",
+    "en": "in summary"
+  },
+  {
+    "zh": "首先",
+    "en": "first"
+  },
+  {
+    "zh": "其次",
+    "en": "second"
+  },
+  {
+    "zh": "最后",
+    "en": "finally"
+  },
+  {
+    "zh": "例如",
+    "en": "for example"
+  },
+  {
+    "zh": "由于",
+    "en": "because"
+  },
+  {
+    "zh": "尽管",
+    "en": "although"
+  },
+  {
+    "zh": "相比",
+    "en": "compared with"
+  },
+  {
+    "zh": "明显",
+    "en": "obvious"
+  },
+  {
+    "zh": "潜在",
+    "en": "potential"
+  },
+  {
+    "zh": "主要",
+    "en": "main"
+  },
+  {
+    "zh": "关键",
+    "en": "key"
+  },
+  {
+    "zh": "有效",
+    "en": "effective"
+  },
+  {
+    "zh": "可靠",
+    "en": "reliable"
+  },
+  {
+    "zh": "稳定",
+    "en": "stable"
+  },
+  {
+    "zh": "复杂",
+    "en": "complex"
+  },
+  {
+    "zh": "有限",
+    "en": "limited"
+  },
+  {
+    "zh": "学生",
+    "en": "student"
+  },
+  {
+    "zh": "大学生",
+    "en": "undergraduate"
+  },
+  {
+    "zh": "学习",
+    "en": "learning"
+  },
+  {
+    "zh": "记忆",
+    "en": "memory"
+  },
+  {
+    "zh": "工作记忆",
+    "en": "working memory"
+  },
+  {
+    "zh": "认知",
+    "en": "cognition"
+  },
+  {
+    "zh": "认知负荷",
+    "en": "cognitive load"
+  },
+  {
+    "zh": "睡眠",
+    "en": "sleep"
+  },
+  {
+    "zh": "情绪",
+    "en": "emotion"
+  },
+  {
+    "zh": "行为",
+    "en": "behavior"
+  },
+  {
+    "zh": "教育",
+    "en": "education"
+  },
+  {
+    "zh": "教学",
+    "en": "teaching"
+  },
+  {
+    "zh": "课程",
+    "en": "course"
+  },
+  {
+    "zh": "成绩",
+    "en": "performance"
+  },
+  {
+    "zh": "能力",
+    "en": "ability"
+  },
+  {
+    "zh": "时间",
+    "en": "time"
+  },
+  {
+    "zh": "风险",
+    "en": "risk"
+  },
+  {
+    "zh": "疾病",
+    "en": "disease"
+  },
+  {
+    "zh": "健康",
+    "en": "health"
+  },
+  {
+    "zh": "环境",
+    "en": "environment"
+  },
+  {
+    "zh": "空气",
+    "en": "air"
+  },
+  {
+    "zh": "能源",
+    "en": "energy"
+  },
+  {
+    "zh": "材料",
+    "en": "material"
+  },
+  {
+    "zh": "系统",
+    "en": "system"
+  },
+  {
+    "zh": "网络",
+    "en": "network"
+  },
+  {
+    "zh": "信息",
+    "en": "information"
+  },
+  {
+    "zh": "技术",
+    "en": "technology"
+  },
+  {
+    "zh": "问题",
+    "en": "question"
+  },
+  {
+    "zh": "挑战",
+    "en": "challenge"
+  },
+  {
+    "zh": "优势",
+    "en": "advantage"
+  },
+  {
+    "zh": "局限",
+    "en": "limitation"
+  },
+  {
+    "zh": "背景",
+    "en": "background"
+  },
+  {
+    "zh": "意义",
+    "en": "significance"
+  },
+  {
+    "zh": "可行性",
+    "en": "feasibility"
+  },
+  {
+    "zh": "创新",
+    "en": "novelty"
+  },
+  {
+    "zh": "价值",
+    "en": "value"
+  },
+  {
+    "zh": "政策",
+    "en": "policy"
+  },
+  {
+    "zh": "临床意义",
+    "en": "clinical significance"
+  },
+  {
+    "zh": "年",
+    "en": "year"
+  },
+  {
+    "zh": "月",
+    "en": "month"
+  },
+  {
+    "zh": "天",
+    "en": "day"
+  },
+  {
+    "zh": "小时",
+    "en": "hour"
+  },
+  {
+    "zh": "分钟",
+    "en": "minute"
+  },
+  {
+    "zh": "秒",
+    "en": "second"
+  },
+  {
+    "zh": "毫秒",
+    "en": "millisecond"
+  },
+  {
+    "zh": "百分比",
+    "en": "percentage"
+  },
+  {
+    "zh": "倍",
+    "en": "times"
+  },
+  {
+    "zh": "本研究",
+    "en": "this study"
+  },
+  {
+    "zh": "本文",
+    "en": "this paper"
+  },
+  {
+    "zh": "我们",
+    "en": "we"
+  },
+  {
+    "zh": "抑制",
+    "en": "inhibition"
+  },
+  {
+    "zh": "充足",
+    "en": "sufficient"
+  },
+  {
+    "zh": "保证",
+    "en": "ensure"
+  },
+  {
+    "zh": "限制",
+    "en": "restriction"
+  },
+  {
+    "zh": "工作",
+    "en": "work"
+  },
+  {
+    "zh": "更多",
+    "en": "more"
+  },
+  {
+    "zh": "应该",
+    "en": "should"
+  },
+  {
+    "zh": "显著降低",
+    "en": "significantly reduce"
+  },
+  {
+    "zh": "显著提高",
+    "en": "significantly increase"
+  },
+  {
+    "zh": "显著增加",
+    "en": "significantly increase"
+  },
+  {
+    "zh": "显著减少",
+    "en": "significantly decrease"
+  },
+  {
+    "zh": "显著改善",
+    "en": "significantly improve"
+  },
+  {
+    "zh": "实验组",
+    "en": "experimental group"
+  },
+  {
+    "zh": "数据分析",
+    "en": "data analysis"
+  },
+  {
+    "zh": "研究设计",
+    "en": "study design"
+  }
+]

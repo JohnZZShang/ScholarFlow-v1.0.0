@@ -1,0 +1,92 @@
+const EN = {
+  // generic
+  '接口不存在': 'Endpoint not found',
+  '服务器内部错误': 'Internal server error',
+  '请求失败': 'Request failed',
+
+  // learn
+  '材料不存在': 'Material not found',
+  '卡片不存在': 'Card not found',
+  '缺少 PDF 文件内容': 'Missing PDF content',
+  '缺少文件内容': 'Missing file content',
+  '缺少网址': 'Missing URL',
+  '有效文本过短（少于 60 字），请检查文件是否为扫描版 PDF 或页面是否被反爬拦截':
+    'Extracted text is too short (under 60 characters). Check whether the PDF is a scan or the page blocks scraping.',
+  '先用 20 字以上复述一遍你的理解': 'Explain it in your own words first (at least 20 characters).',
+  '未知的分析类型': 'Unknown analysis type',
+
+  // ideate
+  '问题不存在': 'Question not found',
+  '请先描述你观察到的现象': 'Describe what you observed first',
+
+  // design
+  '方案不存在': 'Protocol not found',
+  '请先添加至少一个模型配置': 'Add at least one model profile first',
+
+  // analyze
+  '数据集不存在': 'Dataset not found',
+  '缺少 CSV 内容': 'Missing CSV content',
+  'CSV 过大（上限 6MB）': 'CSV is too large (limit 6 MB)',
+  '数据行数超过 20000，建议先在本地抽样': 'More than 20,000 rows. Sample the data locally first.',
+  '代码为空': 'Code is empty',
+  '代码过长': 'Code is too long',
+  '无法连接文献数据库，请检查网络后重试': 'Cannot reach the literature database. Check your network and retry.',
+
+  // write
+  '草稿不存在': 'Draft not found',
+  '请填写领域名称': 'Enter a field name',
+  '草稿至少需要 30 字才能做特征分析': 'Draft needs at least 30 characters for analysis.',
+  '语料过短（少于 120 字），无法提取写作特征': 'Corpus is too short (under 120 characters) to extract writing features.',
+  '所选领域暂无对照语料，请先添加论文语料': 'No corpus in this field yet. Add paper samples first.',
+  '暂无语料，无法生成写作特征模板': 'No corpus yet, cannot build a writing template.',
+  '未知的写作技能': 'Unknown writing skill',
+  '至少粘贴 60 字，才能做语体改写': 'Paste at least 60 characters to rewrite.',
+  '单次改写上限 12000 字，请分段处理': 'Rewrite limit is 12,000 characters per request. Split the text.',
+  '该技能需要大模型：请先在左下角「模型设置」中配置模型，并为「论文写作」选择模型':
+    'This skill needs an LLM. Configure a model under "Model settings" and assign it to Academic Writing.',
+
+  // models
+  '模型配置不存在': 'Model profile not found',
+  '请填写配置名称': 'Profile name is required',
+  '请填写模型名称': 'Model name is required',
+  'Base URL 需要以 http:// 或 https:// 开头': 'Base URL must start with http:// or https://',
+  '请填写源词与译词': 'Source term and translation are required',
+  '术语过长，请保持单词或短语': 'Term is too long. Keep it to a word or short phrase.',
+
+  // translate
+  '单次翻译上限 8000 字，请分段处理': 'Translation limit is 8,000 characters per request. Split the text.',
+  '请先输入要翻译的文本': 'Enter text to translate',
+  '大模型翻译需要先在「模型设置」中配置模型，并为论文写作选择模型':
+    'LLM translation needs a configured model assigned to Academic Writing.',
+
+  // ai status
+  '分模块自定义模型': 'Per-module custom models',
+  '统一自定义模型': 'Single custom model',
+  '环境变量模型': 'Environment model',
+  '本地规则引擎': 'Local rule engine',
+  '已配置 {n} 个模型，各模块按设置调用。': '{n} model profiles configured; each module follows your mapping.',
+  '全部模块使用「{name}」的 {model}。': 'All modules use {model} from "{name}".',
+  '已通过环境变量连接 {model}；在「模型设置」中可改为可视化配置。':
+    'Connected to {model} via environment variables. You can switch to visual configuration in Model settings.',
+  '尚未配置模型，当前使用本地规则引擎（关键词抽取 + 结构化模板），可离线运行。':
+    'No model configured. Using the local rule engine (keyword extraction + structured templates), which runs offline.',
+};
+
+function interpolate(text, vars) {
+  if (!vars) return text;
+  return String(text).replace(/\{(\w+)\}/g, (match, key) => (key in vars ? String(vars[key]) : match));
+}
+
+export function t(lang, zh, vars) {
+  const text = lang === 'en' && Object.prototype.hasOwnProperty.call(EN, zh) ? EN[zh] : zh;
+  return interpolate(text, vars);
+}
+
+export function translateError(lang, message) {
+  if (lang !== 'en') return message;
+  return Object.prototype.hasOwnProperty.call(EN, message) ? EN[message] : message;
+}
+
+export function langOf(req) {
+  return req.get('X-Lang') === 'en' ? 'en' : 'zh';
+}

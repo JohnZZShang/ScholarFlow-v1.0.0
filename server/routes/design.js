@@ -92,7 +92,7 @@ designRouter.post('/protocols/:id/coach', async (req, res) => {
   const row = one('SELECT * FROM protocols WHERE id = ?', Number(req.params.id));
   if (!row) return res.status(404).json({ error: '方案不存在' });
   const content = json(row.content, emptyContent());
-  const result = await aiJSON({ ...prompts.protocol(content), fallback: () => coachProtocol(content) });
+  const result = await aiJSON({ ...prompts.protocol(content), fallback: () => coachProtocol(content), module: 'design' });
   res.json({ review: result.data, provider: result.provider, warning: result.warning });
 });
 

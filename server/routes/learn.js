@@ -109,13 +109,13 @@ learnRouter.post('/sources/:id/analyze', async (req, res, next) => {
     let createdCards = [];
 
     if (mode === 'summary') {
-      result = await aiJSON({ ...prompts.summary(text), fallback: () => mockSummary(text) });
+      result = await aiJSON({ ...prompts.summary(text), fallback: () => mockSummary(text), module: 'learn' });
     } else if (mode === 'feynman') {
-      result = await aiJSON({ ...prompts.feynman(text), fallback: () => mockFeynman(text) });
+      result = await aiJSON({ ...prompts.feynman(text), fallback: () => mockFeynman(text), module: 'learn' });
     } else if (mode === 'first') {
-      result = await aiJSON({ ...prompts.first(text), fallback: () => mockFirstPrinciples(text) });
+      result = await aiJSON({ ...prompts.first(text), fallback: () => mockFirstPrinciples(text), module: 'learn' });
     } else if (mode === 'cards') {
-      result = await aiJSON({ ...prompts.cards(text), fallback: () => ({ cards: mockCards(text) }) });
+      result = await aiJSON({ ...prompts.cards(text), fallback: () => ({ cards: mockCards(text) }), module: 'learn' });
       const cards = Array.isArray(result.data?.cards) ? result.data.cards : [];
       const stamp = now();
       for (const card of cards.slice(0, 12)) {
@@ -133,7 +133,7 @@ learnRouter.post('/sources/:id/analyze', async (req, res, next) => {
       }
       createdCards = all('SELECT * FROM cards WHERE source_id = ? ORDER BY id DESC LIMIT 12', source.id);
     } else if (mode === 'quiz') {
-      result = await aiJSON({ ...prompts.quiz(text), fallback: () => ({ items: mockQuiz(text) }) });
+      result = await aiJSON({ ...prompts.quiz(text), fallback: () => ({ items: mockQuiz(text) }), module: 'learn' });
     } else {
       return res.status(400).json({ error: '未知的分析类型' });
     }

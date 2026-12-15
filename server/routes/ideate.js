@@ -57,7 +57,7 @@ ideateRouter.post('/', async (req, res) => {
   if (!idea.phenomenon) return res.status(400).json({ error: '请先描述你观察到的现象' });
 
   const fallback = () => ({ ...structureIdea(idea), scores: scoreIdea(idea) });
-  const result = await aiJSON({ ...prompts.idea(idea), fallback, temperature: 0.4 });
+  const result = await aiJSON({ ...prompts.idea(idea), fallback, temperature: 0.4, module: 'ideate' });
   const data = result.data || {};
   const base = fallback();
   const structured = {

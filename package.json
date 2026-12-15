@@ -9,7 +9,8 @@
     "dev:server": "node --disable-warning=ExperimentalWarning server/index.js",
     "build": "vite build",
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
-    "serve": "npm run build && npm start"
+    "serve": "npm run build && npm start",
+    "i18n:check": "node scripts/i18n-check.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",
