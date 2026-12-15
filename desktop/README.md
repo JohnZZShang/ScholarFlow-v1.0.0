@@ -5,14 +5,17 @@
 
 ## 一、下载安装包
 
-安装包由 GitHub Actions 构建（当前环境是 Linux，无法直接产出 Windows/macOS 安装包）：
+安装包由 GitHub Actions 在 Windows/macOS 真机上构建（当前开发环境是 Linux，无法直接产出这两个平台的安装包）：
 
-1. 打开仓库的 **Actions** 页面，选择 **Desktop installers**。
-2. 点击 **Run workflow**（或推送一个 `v*` 标签），等待三个任务完成。
-3. 在对应任务的 **Artifacts** 中下载：
-   - `ScholarFlow-windows-x64` → `ScholarFlow-Setup-1.0.0-x64.exe`
-   - `ScholarFlow-macos-arm64` → Apple 芯片（M1/M2/M3/M4）的 `ScholarFlow-1.0.0-arm64.dmg`
-   - `ScholarFlow-macos-x64` → Intel 芯片的 `ScholarFlow-1.0.0-x64.dmg`
+1. 打开仓库的 **Releases** 页面，下载最新一次桌面版构建的附件（推荐，长期保留）：
+   - Windows：`ScholarFlow-Setup-1.0.0-x64.exe`
+   - macOS Apple 芯片（M1/M2/M3/M4）：`ScholarFlow-1.0.0-arm64.dmg`
+   - macOS Intel 芯片：`ScholarFlow-1.0.0-x64.dmg`
+   - 另有同名 `.zip`，解压后直接得到 `ScholarFlow.app`
+2. 如果 Releases 里还没有，打开 **Actions → Desktop installers**：
+   - 仓库有写权限时点 **Run workflow**；
+   - 或者推送一个 `v*` 标签；
+   - 构建完成后在 **Artifacts** 中下载（需登录 GitHub，保留 30 天）。
 
 ### Windows
 

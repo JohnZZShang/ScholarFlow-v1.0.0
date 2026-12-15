@@ -22,7 +22,7 @@ const arch = process.env.SCHOLARFLOW_TARGET_ARCH || process.arch;
 function download(url, dest, redirects = 0) {
   if (redirects > 5) return Promise.reject(new Error(`重定向过多：${url}`));
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { timeout: 60000 }, (res) => {
+    const req = https.get(url, { timeout: 180000 }, (res) => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode)) {
         res.resume();
         resolve(download(res.headers.location, dest, redirects + 1));
