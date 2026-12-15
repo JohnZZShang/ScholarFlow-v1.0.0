@@ -81,9 +81,23 @@ jobs:
           if (-not (Test-Path (Join-Path $dir "ScholarFlow.exe"))) { throw "app was not installed" }
           $uninst = Get-ChildItem $dir -Filter "Uninstall*.exe" | Select-Object -First 1
           if (-not $uninst) { throw "uninstaller not found in $dir" }
-          & $uninst.FullName /S
-          Start-Sleep -Seconds 6
-          if (Test-Path $dir) { throw "install directory still exists after uninstall" }
+          $running = Get-Process -Name ScholarFlow -ErrorAction SilentlyContinue
+          if ($running) {
+            Write-Host "installer auto-started the app; stopping it before uninstall"
+            $running | Stop-Process -Force
+            Start-Sleep -Seconds 2
+          }
+          $proc = Start-Process -FilePath $uninst.FullName -ArgumentList "/S" -Wait -PassThru
+          Write-Host "uninstaller exit code: $($proc.ExitCode)"
+          for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 1
+            if (-not (Test-Path $dir)) { break }
+          }
+          if (Test-Path $dir) {
+            Write-Host "Remaining files after uninstall:"
+            Get-ChildItem $dir -Recurse -Force | Select-Object -ExpandProperty FullName
+            throw "install directory still exists after uninstall"
+          }
           Write-Host "Installer / uninstaller smoke test passed"
 
       - name: Smoke test bundled server (Windows)
