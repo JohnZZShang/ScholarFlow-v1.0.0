@@ -3,12 +3,14 @@ import path from 'node:path';
 import { Router } from 'express';
 import { all, one, run, now, json, RUNS_DIR } from '../db.js';
 import { parseCsv, inferColumns, buildTemplates, suggestChart } from '../lib/templates.js';
-import { runDifferential, differentialCsv, volcanoCode, pickDefaultGroups } from '../lib/differential.js';
+import { runDifferential, differentialCsv, volcanoCode, volcanoSvg, pickDefaultGroups } from '../lib/differential.js';
 import { runPython, hasR } from '../lib/python.js';
 import { callChat, resolveConfig } from '../ai/provider.js';
 import { saveArtifact } from '../lib/workspace.js';
 
 export const analyzeRouter = Router();
+
+const IS_PREVIEW = process.env.SCHOLARFLOW_PREVIEW === '1';
 
 const readImage = (filename) => {
   if (!filename) return null;
@@ -180,20 +182,37 @@ analyzeRouter.post('/differential', async (req, res, next) => {
     const csv = differentialCsv(analysis.results);
     const savedPaths = [saveArtifact('analyze', '', `${dataset.name}-differential.csv`, csv)].filter(Boolean);
     let image = null;
+    let imageType = 'png';
     let stderr = '';
     let duration = 0;
-    try {
-      const code = volcanoCode({ ...analysis, dataFile: 'differential.csv' });
-      const result = await runPython(code, dataset.csv, { 'differential.csv': csv });
-      duration = result.duration;
-      stderr = result.stderr || '';
-      if (result.ok && result.image) {
-        image = `data:image/png;base64,${result.image}`;
-        const png = saveArtifact('analyze', '', `${dataset.name}-volcano.png`, Buffer.from(result.image, 'base64'));
-        if (png) savedPaths.push(png);
+
+    if (IS_PREVIEW) {
+      image = volcanoSvg(analysis);
+      imageType = 'svg';
+    } else {
+      try {
+        const code = volcanoCode({ ...analysis, dataFile: 'differential.csv' });
+        const result = await runPython(code, dataset.csv, { 'differential.csv': csv });
+        duration = result.duration;
+        stderr = result.stderr || '';
+        if (result.ok && result.image) {
+          image = `data:image/png;base64,${result.image}`;
+          const png = saveArtifact('analyze', '', `${dataset.name}-volcano.png`, Buffer.from(result.image, 'base64'));
+          if (png) savedPaths.push(png);
+        }
+      } catch (err) {
+        stderr = err.message;
       }
-    } catch (err) {
-      stderr = err.message;
+      if (!image) {
+        image = volcanoSvg(analysis);
+        imageType = 'svg';
+      }
+    }
+
+    if (imageType === 'svg' && image) {
+      const svg = Buffer.from(image.split(',')[1] || '', 'base64').toString('utf8');
+      const svgPath = saveArtifact('analyze', '', `${dataset.name}-volcano.svg`, svg);
+      if (svgPath) savedPaths.push(svgPath);
     }
 
     const editableCode = volcanoCode({ ...analysis, embed: true });
@@ -201,6 +220,7 @@ analyzeRouter.post('/differential', async (req, res, next) => {
       analysis: {
         ...analysis,
         image,
+        imageType,
         stderr,
         duration,
         csv,
@@ -218,6 +238,9 @@ analyzeRouter.post('/run', async (req, res, next) => {
     const { lang = 'python', code = '', datasetId = null } = req.body || {};
     if (!String(code).trim()) return res.status(400).json({ error: '代码为空' });
     if (String(code).length > 40000) return res.status(400).json({ error: '代码过长' });
+    if (IS_PREVIEW) {
+      return res.status(503).json({ error: '在线预览不执行 Python 代码；差异分析与火山图仍可使用，完整绘图请下载桌面版。' });
+    }
 
     if (lang === 'r' && !hasR()) {
       const inserted = run(

@@ -290,4 +290,16 @@ export const EN = {
     'Welch t-test with BH correction between the first two groups of the first categorical column; plots log2FC vs -log10 p and labels significant features.',
   '用示例差异结果展示火山图样式；选择带分组列的数据集后会自动替换为真实统计结果。':
     'Demo volcano plot. Choose a dataset with a grouping column to use real statistics.',
+
+  // public preview
+  '在线预览：使用本地规则引擎，数据重启后清空；不保存 API Key，Python 绘图与 PDF/Word/PPT 解析请下载桌面版。':
+    'Online preview: local rules only; data resets on restart. API keys are not stored, and Python plotting plus PDF/Word/PPT parsing require the desktop app.',
+  '下载桌面版': 'Download desktop app',
+  '在线预览不保存模型配置与 API Key；请下载桌面版使用大模型功能。':
+    'The online preview does not store model profiles or API keys. Download the desktop app to use LLMs.',
+  '在线预览不写入服务器文件夹；请下载桌面版设置工作目录。':
+    'The online preview does not write to server folders. Download the desktop app to set a workspace.',
+  '下载 SVG': 'Download SVG',
+  '当前使用内置 SVG 渲染；下载桌面版可执行 Python 绘图。':
+    'Rendered with the built-in SVG fallback; download the desktop app to run Python plotting.',
 };

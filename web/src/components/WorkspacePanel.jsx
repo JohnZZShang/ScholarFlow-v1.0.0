@@ -137,6 +137,12 @@ export default function WorkspacePanel({ open, onClose, notify }) {
             {data?.desktop && <Pill tone="teal">{t('文件直接写入本机磁盘')}</Pill>}
           </div>
 
+          {data?.preview && (
+            <div className="quote" style={{ marginBottom: 14 }}>
+              {t('在线预览不写入服务器文件夹；请下载桌面版设置工作目录。')}
+            </div>
+          )}
+
           <Field label={t('根目录')} hint={t('例如 D:\\ScholarFlow 或 /Users/你的名字/ScholarFlow；必须是不存在的文件夹也可以，保存时自动创建。')}>
             <div className="row" style={{ gap: 8 }}>
               <input
@@ -144,9 +150,10 @@ export default function WorkspacePanel({ open, onClose, notify }) {
                 style={{ flex: 1 }}
                 value={root}
                 placeholder="D:\\ScholarFlow"
+                disabled={data?.preview}
                 onChange={(e) => setRoot(e.target.value)}
               />
-              <Btn size="sm" onClick={() => pick('root')}>{t('选择')}</Btn>
+              <Btn size="sm" disabled={data?.preview} onClick={() => pick('root')}>{t('选择')}</Btn>
             </div>
           </Field>
 
@@ -164,6 +171,7 @@ export default function WorkspacePanel({ open, onClose, notify }) {
                       className="input"
                       value={folders[m.key] || ''}
                       placeholder={m.defaultFolder}
+                      disabled={data?.preview}
                       onChange={(e) => setFolders((prev) => ({ ...prev, [m.key]: e.target.value }))}
                     />
                     <div className="ws-path" title={dir || ''}>
@@ -171,7 +179,7 @@ export default function WorkspacePanel({ open, onClose, notify }) {
                     </div>
                   </div>
                   <div className="ws-actions">
-                    <Btn size="sm" variant="ghost" onClick={() => pick(m.key)}>{t('选择')}</Btn>
+                    <Btn size="sm" variant="ghost" disabled={data?.preview} onClick={() => pick(m.key)}>{t('选择')}</Btn>
                     <Btn size="sm" variant="ghost" disabled={!dir} onClick={() => openFolder(dir)}>{t('打开')}</Btn>
                   </div>
                 </div>
@@ -200,9 +208,9 @@ export default function WorkspacePanel({ open, onClose, notify }) {
           )}
 
           <div className="row mt-16" style={{ justifyContent: 'flex-end', gap: 8 }}>
-            <Btn size="sm" variant="ghost" onClick={clearAll} disabled={busy}>{t('清空路径')}</Btn>
+            <Btn size="sm" variant="ghost" onClick={clearAll} disabled={busy || data?.preview}>{t('清空路径')}</Btn>
             <Btn size="sm" variant="ghost" onClick={onClose}>{t('取消')}</Btn>
-            <Btn size="sm" variant="primary" onClick={save} loading={busy}>{t('保存设置')}</Btn>
+            <Btn size="sm" variant="primary" onClick={save} loading={busy} disabled={data?.preview}>{t('保存设置')}</Btn>
           </div>
         </>
       )}

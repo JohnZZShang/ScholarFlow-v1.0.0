@@ -44,6 +44,14 @@ const EN = {
     'Not enough data for a differential test (each feature needs at least 2 valid values per group).',
   '分组列不存在': 'Grouping column not found',
   '请选择两个不同的分组': 'Choose two different groups',
+  '在线预览不执行 Python 代码；差异分析与火山图仍可使用，完整绘图请下载桌面版。':
+    'The online preview does not run Python code. Differential analysis and volcano plots still work; download the desktop app for full plotting.',
+  '在线预览不保存模型配置与 API Key；请下载桌面版使用大模型功能。':
+    'The online preview does not store model profiles or API keys. Download the desktop app to use LLMs.',
+  '在线预览不写入服务器文件夹；请下载桌面版设置工作目录。':
+    'The online preview does not write to server folders. Download the desktop app to set a workspace.',
+  '在线预览不支持 PDF/Word/PPT 解析；请粘贴文本或使用桌面版。':
+    'The online preview cannot parse PDF/Word/PPT. Paste text or use the desktop app.',
 
   // write
   '草稿不存在': 'Draft not found',

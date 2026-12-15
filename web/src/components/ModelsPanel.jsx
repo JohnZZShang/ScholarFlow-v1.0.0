@@ -165,6 +165,14 @@ export default function ModelsPanel({ open, onClose, notify, onSaved }) {
             {data.envFallback && !profiles.length && ` ${t('也可以继续使用环境变量中的模型。')}`}
           </div>
 
+          {data.preview && (
+            <div className="panel tight" style={{ borderColor: 'rgba(245,184,97,0.3)', background: 'rgba(245,184,97,0.06)', marginBottom: 14 }}>
+              <div className="small" style={{ color: 'var(--amber)', lineHeight: 1.7 }}>
+                {t('在线预览不保存模型配置与 API Key；请下载桌面版使用大模型功能。')}
+              </div>
+            </div>
+          )}
+
           <div className="settings-block">
             <div className="settings-label">{t('已配置模型')}</div>
             {profiles.length ? (
@@ -201,7 +209,7 @@ export default function ModelsPanel({ open, onClose, notify, onSaved }) {
                 </p>
               </div>
             )}
-            <Btn size="sm" className="mt-12" onClick={() => { setForm(EMPTY_FORM); setFormOpen((v) => !v); }}>
+            <Btn size="sm" className="mt-12" disabled={data.preview} onClick={() => { setForm(EMPTY_FORM); setFormOpen((v) => !v); }}>
               {formOpen ? t('收起表单') : t('添加模型')}
             </Btn>
           </div>

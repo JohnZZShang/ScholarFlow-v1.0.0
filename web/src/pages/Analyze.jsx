@@ -539,7 +539,14 @@ export default function Analyze() {
                           </span>
                         </div>
                         {diffResult.image ? (
-                          <img className="output-img mt-12" src={diffResult.image} alt={t('火山图')} />
+                          <>
+                            <img className="output-img mt-12" src={diffResult.image} alt={t('火山图')} />
+                            {diffResult.imageType === 'svg' && (
+                              <div className="dim small mt-8">
+                                {t('当前使用内置 SVG 渲染；下载桌面版可执行 Python 绘图。')}
+                              </div>
+                            )}
+                          </>
                         ) : (
                           <div className="panel tight mt-12" style={{ borderColor: 'rgba(245,184,97,0.3)', background: 'rgba(245,184,97,0.06)' }}>
                             <div className="small" style={{ color: 'var(--amber)' }}>
@@ -551,7 +558,13 @@ export default function Analyze() {
                         <div className="row mt-8">
                           <Btn size="sm" variant="teal" onClick={downloadDiffCsv}>{t('下载差异表 CSV')}</Btn>
                           {diffResult.image && (
-                            <a href={diffResult.image} download="volcano.png" className="small">{t('下载 PNG')}</a>
+                            <a
+                              href={diffResult.image}
+                              download={diffResult.imageType === 'svg' ? 'volcano.svg' : 'volcano.png'}
+                              className="small"
+                            >
+                              {diffResult.imageType === 'svg' ? t('下载 SVG') : t('下载 PNG')}
+                            </a>
                           )}
                           <Btn size="sm" variant="ghost" onClick={loadVolcanoCode}>{t('把火山图代码载入编辑器')}</Btn>
                           {diffResult.savedPaths?.length > 0 && (

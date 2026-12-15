@@ -322,6 +322,97 @@ const asciiLabel = (value, fallback) => {
   return text.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 };
 
+export function volcanoSvg({
+  results,
+  groupA,
+  groupB,
+  alpha = 0.05,
+  minAbsLog2FC = 1,
+  width = 720,
+  height = 560,
+}) {
+  const points = results.filter((row) => Number.isFinite(row.log2FC) && Number.isFinite(row.p));
+  const fdrAlpha = clampNumber(alpha, 0.0001, 0.99, 0.05);
+  const lfc = clampNumber(minAbsLog2FC, 0, 100, 1);
+  const margin = { left: 76, right: 24, top: 44, bottom: 62 };
+  const plotW = width - margin.left - margin.right;
+  const plotH = height - margin.top - margin.bottom;
+
+  const xValues = points.map((row) => row.log2FC);
+  const yValues = points.map((row) => -Math.log10(Math.max(row.p, 1e-50)));
+  let xMin = Math.min(-lfc, ...xValues, 0);
+  let xMax = Math.max(lfc, ...xValues, 0);
+  if (!Number.isFinite(xMin) || !Number.isFinite(xMax) || xMin === xMax) {
+    xMin = -2;
+    xMax = 2;
+  }
+  const xPad = (xMax - xMin) * 0.06 || 0.5;
+  xMin -= xPad;
+  xMax += xPad;
+  const yMax = Math.max(1, ...yValues, -Math.log10(fdrAlpha)) * 1.06;
+
+  const sx = (value) => margin.left + ((value - xMin) / (xMax - xMin)) * plotW;
+  const sy = (value) => margin.top + plotH - (value / yMax) * plotH;
+
+  const sorted = [...points].sort((a, b) => a.p - b.p);
+  const shown = [...sorted.filter((row) => row.significant), ...sorted.filter((row) => !row.significant)].slice(0, 2000);
+  const color = (row) => (row.significant ? (row.log2FC >= 0 ? '#E5484D' : '#2F6FEB') : '#9CA3AF');
+  const circles = shown
+    .map((row) => `<circle cx="${sx(row.log2FC).toFixed(1)}" cy="${sy(-Math.log10(Math.max(row.p, 1e-50))).toFixed(1)}" r="3" fill="${color(row)}" fill-opacity="0.68" />`)
+    .join('');
+
+  const xticks = Array.from({ length: 5 }, (_, i) => xMin + (i / 4) * (xMax - xMin));
+  const yticks = Array.from({ length: 5 }, (_, i) => (i / 4) * yMax);
+  const tickMarkup = [
+    ...xticks.map((value) => `<text x="${sx(value).toFixed(1)}" y="${margin.top + plotH + 20}" text-anchor="middle" font-size="11" fill="#6B7280">${value.toFixed(1)}</text>`),
+    ...yticks.map((value) => `<text x="${margin.left - 10}" y="${(sy(value) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#6B7280">${value.toFixed(1)}</text>`),
+  ].join('');
+
+  const escapeXml = (value) =>
+    String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const labelA = /^[\x20-\x7E]+$/.test(String(groupA || '')) ? String(groupA) : 'Group A';
+  const labelB = /^[\x20-\x7E]+$/.test(String(groupB || '')) ? String(groupB) : 'Group B';
+  const labels = sorted
+    .slice(0, 5)
+    .map((row, index) => {
+      const dx = index % 2 === 0 ? 6 : -6;
+      const anchor = index % 2 === 0 ? 'start' : 'end';
+      return `<text x="${(sx(row.log2FC) + dx).toFixed(1)}" y="${(sy(-Math.log10(Math.max(row.p, 1e-50))) - 6).toFixed(1)}" text-anchor="${anchor}" font-size="9" fill="#374151">${escapeXml(row.feature)}</text>`;
+    })
+    .join('');
+
+  const up = points.filter((row) => row.direction === 'up').length;
+  const down = points.filter((row) => row.direction === 'down').length;
+  const ns = points.length - up - down;
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Volcano plot">
+  <rect width="${width}" height="${height}" fill="#ffffff" />
+  <text x="${width / 2}" y="26" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="600" fill="#111827">Volcano plot</text>
+  <line x1="${margin.left}" y1="${margin.top + plotH}" x2="${margin.left + plotW}" y2="${margin.top + plotH}" stroke="#9CA3AF" stroke-width="1" />
+  <line x1="${margin.left}" y1="${margin.top}" x2="${margin.left}" y2="${margin.top + plotH}" stroke="#9CA3AF" stroke-width="1" />
+  <line x1="${sx(-lfc).toFixed(1)}" y1="${margin.top}" x2="${sx(-lfc).toFixed(1)}" y2="${margin.top + plotH}" stroke="#6B7280" stroke-dasharray="5 4" stroke-width="1" />
+  <line x1="${sx(lfc).toFixed(1)}" y1="${margin.top}" x2="${sx(lfc).toFixed(1)}" y2="${margin.top + plotH}" stroke="#6B7280" stroke-dasharray="5 4" stroke-width="1" />
+  <line x1="${margin.left}" y1="${sy(-Math.log10(fdrAlpha)).toFixed(1)}" x2="${margin.left + plotW}" y2="${sy(-Math.log10(fdrAlpha)).toFixed(1)}" stroke="#6B7280" stroke-dasharray="5 4" stroke-width="1" />
+  ${circles}
+  ${labels}
+  ${tickMarkup}
+  <text x="${margin.left + plotW / 2}" y="${height - 18}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#374151">log2 fold change (${escapeXml(labelB)} vs ${escapeXml(labelA)})</text>
+  <text transform="translate(18 ${margin.top + plotH / 2}) rotate(-90)" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#374151">-log10 p-value</text>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#374151">
+    <circle cx="${width - 168}" cy="${margin.top + 12}" r="4" fill="#E5484D" fill-opacity="0.8" /><text x="${width - 158}" y="${margin.top + 16}">Up (${up})</text>
+    <circle cx="${width - 168}" cy="${margin.top + 32}" r="4" fill="#2F6FEB" fill-opacity="0.8" /><text x="${width - 158}" y="${margin.top + 36}">Down (${down})</text>
+    <circle cx="${width - 168}" cy="${margin.top + 52}" r="4" fill="#9CA3AF" fill-opacity="0.8" /><text x="${width - 158}" y="${margin.top + 56}">NS (${ns})</text>
+  </g>
+</svg>`;
+
+  return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+}
+
 export function volcanoCode({
   results,
   groupA,

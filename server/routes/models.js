@@ -14,6 +14,9 @@ import {
 
 export const modelsRouter = Router();
 
+const IS_PREVIEW = process.env.SCHOLARFLOW_PREVIEW === '1';
+const PREVIEW_ERROR = '在线预览不保存模型配置与 API Key；请下载桌面版使用大模型功能。';
+
 const shape = (p) => ({
   id: p.id,
   name: p.name,
@@ -46,11 +49,13 @@ modelsRouter.get('/', (req, res) => {
     modules: MODULES,
     effective,
     ai: aiStatus(req.lang),
+    preview: IS_PREVIEW,
     envFallback: Boolean(process.env.LLM_API_KEY || process.env.OPENAI_API_KEY),
   });
 });
 
 modelsRouter.post('/', (req, res) => {
+  if (IS_PREVIEW) return res.status(403).json({ error: PREVIEW_ERROR });
   try {
     const { name, baseUrl, model, apiKey } = req.body || {};
     validate({ name, baseUrl, model });
@@ -78,6 +83,7 @@ modelsRouter.post('/', (req, res) => {
 });
 
 modelsRouter.put('/:id', (req, res) => {
+  if (IS_PREVIEW) return res.status(403).json({ error: PREVIEW_ERROR });
   try {
     const id = Number(req.params.id);
     const existing = one('SELECT * FROM model_profiles WHERE id = ?', id);
@@ -105,6 +111,7 @@ modelsRouter.put('/:id', (req, res) => {
 });
 
 modelsRouter.delete('/:id', (req, res) => {
+  if (IS_PREVIEW) return res.status(403).json({ error: PREVIEW_ERROR });
   const id = Number(req.params.id);
   const existing = one('SELECT * FROM model_profiles WHERE id = ?', id);
   if (!existing) return res.status(404).json({ error: '模型配置不存在' });
@@ -126,6 +133,7 @@ modelsRouter.delete('/:id', (req, res) => {
 });
 
 modelsRouter.post('/:id/test', async (req, res) => {
+  if (IS_PREVIEW) return res.status(403).json({ error: PREVIEW_ERROR });
   const profile = one('SELECT * FROM model_profiles WHERE id = ?', Number(req.params.id));
   if (!profile) return res.status(404).json({ error: '模型配置不存在' });
   try {
@@ -142,6 +150,7 @@ modelsRouter.post('/:id/test', async (req, res) => {
 });
 
 modelsRouter.put('/settings/flow', (req, res) => {
+  if (IS_PREVIEW) return res.status(403).json({ error: PREVIEW_ERROR });
   const { mode, defaultProfileId, modules } = req.body || {};
   const profiles = all('SELECT id FROM model_profiles');
   if (!profiles.length) return res.status(400).json({ error: '请先添加至少一个模型配置' });

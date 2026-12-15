@@ -59,6 +59,9 @@ learnRouter.get('/sources', (req, res) => {
 learnRouter.post('/sources', async (req, res, next) => {
   try {
     const { title, kind = 'text', text, base64, url } = req.body || {};
+    if (process.env.SCHOLARFLOW_PREVIEW === '1' && ['pdf', 'docx', 'pptx'].includes(kind)) {
+      return res.status(400).json({ error: '在线预览不支持 PDF/Word/PPT 解析；请粘贴文本或使用桌面版。' });
+    }
     let content = String(text || '');
     let finalTitle = (title || '').trim();
     let origin = '粘贴文本';

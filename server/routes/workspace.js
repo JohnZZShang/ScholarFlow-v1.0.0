@@ -8,11 +8,15 @@ workspaceRouter.get('/', (req, res) => {
     ...resolvedWorkspace(),
     modules: WORKSPACE_MODULES,
     desktop: Boolean(process.env.SCHOLARFLOW_DESKTOP),
+    preview: process.env.SCHOLARFLOW_PREVIEW === '1',
     dataDir: process.env.SCHOLARFLOW_DATA_DIR || null,
   });
 });
 
 workspaceRouter.put('/', (req, res) => {
+  if (process.env.SCHOLARFLOW_PREVIEW === '1') {
+    return res.status(403).json({ error: '在线预览不写入服务器文件夹；请下载桌面版设置工作目录。' });
+  }
   try {
     const result = saveWorkspace({
       root: req.body?.root,
@@ -25,6 +29,9 @@ workspaceRouter.put('/', (req, res) => {
 });
 
 workspaceRouter.post('/save', (req, res) => {
+  if (process.env.SCHOLARFLOW_PREVIEW === '1') {
+    return res.status(403).json({ error: '在线预览不写入服务器文件夹；请下载桌面版设置工作目录。' });
+  }
   const moduleKey = String(req.body?.module || '');
   const filename = String(req.body?.filename || '').trim();
   const content = req.body?.content;

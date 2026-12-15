@@ -35,7 +35,9 @@ app.use((req, res, next) => {
 });
 
 app.get('/api/health', (req, res) => res.json({ ok: true, time: now() }));
-app.get('/api/meta', (req, res) => res.json(aiStatus(req.lang)));
+app.get('/api/meta', (req, res) =>
+  res.json({ ...aiStatus(req.lang), preview: process.env.SCHOLARFLOW_PREVIEW === '1' }),
+);
 
 app.get('/api/overview', (req, res) => {
   const due = one('SELECT COUNT(*) AS n FROM cards WHERE due <= ?', now())?.n || 0;

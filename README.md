@@ -5,6 +5,8 @@
 
 **桌面版下载（Windows / macOS）**：<https://github.com/JohnZZShang/ScholarFlow-v1.0.0/releases/latest>
 
+**在线预览（公共演示）**：<https://37px6arg37g71wx2yil.traesite.cn>（本地规则引擎，数据重启重置；不保存 API Key；Python 绘图与 PDF/Word/PPT 解析请用桌面版）
+
 ## 功能
 
 | 模块 | 能做什么 |

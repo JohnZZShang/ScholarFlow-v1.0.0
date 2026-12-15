@@ -206,6 +206,16 @@ export default function App() {
         </aside>
 
         <main className="main">
+          {meta?.preview && (
+            <div className="preview-banner">
+              <span>
+                {t('在线预览：使用本地规则引擎，数据重启后清空；不保存 API Key，Python 绘图与 PDF/Word/PPT 解析请下载桌面版。')}
+              </span>
+              <a href="https://github.com/JohnZZShang/ScholarFlow-v1.0.0/releases/latest" target="_blank" rel="noreferrer">
+                {t('下载桌面版')}
+              </a>
+            </div>
+          )}
           <div className="main-inner">
             {route.page === 'learn' && <Learn {...pageProps} />}
             {route.page === 'ideate' && <Ideate {...pageProps} />}

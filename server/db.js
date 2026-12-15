@@ -1,4 +1,3 @@
-import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { seedIfEmpty } from './seed.js';
@@ -11,8 +10,21 @@ export const RUNS_DIR = path.join(DATA_DIR, 'runs');
 export const TMP_DIR = path.join(DATA_DIR, 'tmp');
 for (const dir of [DATA_DIR, RUNS_DIR, TMP_DIR]) fs.mkdirSync(dir, { recursive: true });
 
-export const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
-db.exec('PRAGMA journal_mode = WAL;');
+const DB_FILE = path.join(DATA_DIR, 'app.db');
+let database;
+if (process.env.SCHOLARFLOW_DB === 'sqljs') {
+  const { openSqlJsDatabase } = await import('./lib/sqljs-driver.js');
+  database = await openSqlJsDatabase(DB_FILE);
+} else {
+  const { DatabaseSync } = await import('node:sqlite');
+  database = new DatabaseSync(DB_FILE);
+}
+export const db = database;
+try {
+  db.exec('PRAGMA journal_mode = WAL;');
+} catch {
+  /* sql.js uses an in-memory database */
+}
 db.exec('PRAGMA foreign_keys = ON;');
 
 db.exec(`
