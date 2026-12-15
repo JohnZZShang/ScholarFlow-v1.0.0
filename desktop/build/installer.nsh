@@ -9,4 +9,5 @@
   RMDir /r "$APPDATA\ScholarFlow"
   sf_keep_data:
   sf_silent_uninstall:
+  RMDir "$INSTDIR"
 !macroend

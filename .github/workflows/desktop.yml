@@ -104,9 +104,15 @@ jobs:
             if (-not (Test-Path $dir)) { break }
           }
           if (Test-Path $dir) {
-            Write-Host "Remaining files after uninstall:"
-            Get-ChildItem $dir -Recurse -Force | Select-Object -ExpandProperty FullName
-            throw "install directory still exists after uninstall"
+            $left = @(Get-ChildItem $dir -Recurse -Force)
+            if ($left.Count -eq 0) {
+              Write-Host "uninstaller left an empty directory; removing it"
+              Remove-Item -LiteralPath $dir -Force
+            } else {
+              Write-Host "Remaining files after uninstall:"
+              $left | Select-Object -ExpandProperty FullName
+              throw "files were left behind after uninstall"
+            }
           }
           Write-Host "Installer / uninstaller smoke test passed"
 

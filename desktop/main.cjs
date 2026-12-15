@@ -149,7 +149,7 @@ function scheduleUninstall(deleteData) {
     }
     const script = path.join(tempDir, `scholarflow-uninstall-${stamp}.cmd`);
     fs.writeFileSync(script, windowsScript(pid), 'utf8');
-    spawn('cmd.exe', ['/c', script, dataDir, uninstaller, deleteData ? '1' : '0'], {
+    spawn('cmd.exe', ['/c', script, dataDir, uninstaller, deleteData ? '1' : '0', installDir], {
       detached: true,
       stdio: 'ignore',
       windowsHide: true,
