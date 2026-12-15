@@ -22,6 +22,19 @@
 - **工作目录**：为每个模块指定本机文件夹，材料、方案、数据集、成图、草稿自动落盘。
 - **桌面版**：Windows NSIS 安装包（可自选安装目录）与 macOS dmg/zip；内置 Node 运行时，开箱即用；内置一键卸载，可选择是否删除本机数据与 API Key。
 
+## 在 GitHub Codespaces 中运行
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/JohnZZShang/ScholarFlow-v1.0.0)
+
+不想在本机安装环境时，可以直接在 GitHub 的云端开发环境里运行完整 Web 版：
+
+1. 点击上面的按钮，或在仓库页点 **Code → Codespaces → Create codespace on main**。
+2. 首次创建会自动执行 `npm ci`、构建前端，并安装 Python 绘图依赖，需要几分钟。
+3. 启动完成后会自动打开 5178 端口的 Web 页面；若没有自动打开，在 **Ports** 面板找到 `ScholarFlow Web (5178)`，点 **Open in Browser**。
+4. 停止后再次启动 Codespace，服务会自动重新运行；数据保存在该 Codespace 的 `data/` 目录，删除 Codespace 会同时删除数据。
+
+> Codespaces 有免费额度限制，适合试用与开发，不适合长期对外提供服务。GitHub 仓库页本身不会运行 Web 版。
+
 ## 快速开始（Web 版）
 
 要求：Node.js 24（使用内置 `node:sqlite`）、npm。绘图功能另需本机 Python 3 及 pandas / numpy / matplotlib / seaborn。
