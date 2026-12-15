@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "description": "ScholarFlow - 大学生基础学习与科研全流程平台",
+  "license": "MIT",
   "scripts": {
     "dev:web": "vite",
     "dev:server": "node --disable-warning=ExperimentalWarning server/index.js",
