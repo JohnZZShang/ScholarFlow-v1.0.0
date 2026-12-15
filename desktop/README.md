@@ -7,7 +7,7 @@
 
 安装包由 GitHub Actions 在 Windows/macOS 真机上构建（当前开发环境是 Linux，无法直接产出这两个平台的安装包）：
 
-1. 打开仓库的 **Releases** 页面，下载最新一次桌面版构建的附件（推荐，长期保留）：
+1. 打开仓库的 [Releases](https://github.com/JohnZZShang/ScholarFlow-v1.0.0/releases) 页面，下载最新一次桌面版构建的附件（推荐，长期保留）：
    - Windows：`ScholarFlow-Setup-1.0.0-x64.exe`
    - macOS Apple 芯片（M1/M2/M3/M4）：`ScholarFlow-1.0.0-arm64.dmg`
    - macOS Intel 芯片：`ScholarFlow-1.0.0-x64.dmg`
