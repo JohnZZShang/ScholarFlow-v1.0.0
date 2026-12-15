@@ -9,6 +9,7 @@ RUN apt-get update \
         python3-pip \
         curl \
         ca-certificates \
+        util-linux \
     && rm -rf /var/lib/apt/lists/*
 
 # Keep the plotting stack in its own venv and put it first on PATH so the
