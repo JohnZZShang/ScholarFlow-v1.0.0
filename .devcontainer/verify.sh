@@ -25,4 +25,6 @@ node -e "const d=require('/tmp/scholarflow-workspace.json'); if(!Array.isArray(d
 curl -fsS http://127.0.0.1:5178/ -o /tmp/scholarflow-index.html
 grep -q "ScholarFlow" /tmp/scholarflow-index.html
 echo "frontend served ok"
+
+node .devcontainer/verify-api.mjs
 echo "devcontainer verification passed"
