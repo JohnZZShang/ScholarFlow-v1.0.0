@@ -5,6 +5,13 @@ const ENV_BASE = (process.env.LLM_BASE_URL || process.env.OPENAI_BASE_URL || 'ht
 const ENV_KEY = process.env.LLM_API_KEY || process.env.OPENAI_API_KEY || '';
 const ENV_MODEL = process.env.LLM_MODEL || 'gpt-4o-mini';
 
+export function normalizeProvider(value, baseUrl = '') {
+  const tag = String(value || '').toLowerCase();
+  if (tag === 'anthropic' || tag === 'claude') return 'anthropic';
+  if (tag === 'openai' || tag === 'openai-compatible' || tag === 'compatible') return 'openai';
+  return /anthropic\.com|claude/i.test(String(baseUrl || '')) ? 'anthropic' : 'openai';
+}
+
 export const MODULES = [
   { key: 'learn', label: '课程学习', hint: '知识地图、费曼讲解、卡片与自测题' },
   { key: 'ideate', label: '想法点子', hint: '问题打磨与五维评分' },
@@ -50,13 +57,22 @@ export function resolveConfig(moduleKey) {
       source: 'custom',
       profileId: profile.id,
       name: profile.name,
+      provider: normalizeProvider(profile.provider, profile.base_url),
       baseUrl: profile.base_url.replace(/\/$/, ''),
       apiKey: profile.api_key || '',
       model: profile.model,
     };
   }
   if (ENV_KEY) {
-    return { source: 'env', profileId: null, name: '环境变量', baseUrl: ENV_BASE, apiKey: ENV_KEY, model: ENV_MODEL };
+    return {
+      source: 'env',
+      profileId: null,
+      name: '环境变量',
+      provider: normalizeProvider(process.env.LLM_PROVIDER, ENV_BASE),
+      baseUrl: ENV_BASE,
+      apiKey: ENV_KEY,
+      model: ENV_MODEL,
+    };
   }
   return null;
 }
@@ -106,7 +122,7 @@ function stripFence(text) {
   return match ? match[1].trim() : trimmed;
 }
 
-async function requestOnce({ baseUrl, apiKey, model, messages, temperature, jsonMode, signal }) {
+async function requestOpenAI({ baseUrl, apiKey, model, messages, temperature, jsonMode, signal }) {
   const res = await fetch(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
     signal,
@@ -132,16 +148,143 @@ async function requestOnce({ baseUrl, apiKey, model, messages, temperature, json
   return payload?.choices?.[0]?.message?.content || '';
 }
 
-export async function callChat({ baseUrl, apiKey, model, messages, temperature = 0.3, jsonMode = true, timeout = 60000 }) {
+function anthropicEndpoint(baseUrl) {
+  const base = String(baseUrl || '').trim().replace(/\/+$/, '');
+  if (/\/messages$/i.test(base)) return base;
+  if (/\/v1$/i.test(base)) return `${base}/messages`;
+  return `${base}/v1/messages`;
+}
+
+function textOf(content) {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .filter((part) => part && part.type === 'text')
+      .map((part) => String(part.text || ''))
+      .join('\n');
+  }
+  return content == null ? '' : String(content);
+}
+
+function toAnthropicContent(content) {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return textOf(content);
+  const blocks = [];
+  for (const part of content) {
+    if (!part) continue;
+    if (part.type === 'text') {
+      blocks.push({ type: 'text', text: String(part.text || '') });
+    } else if (part.type === 'image_url') {
+      const url = String(part.image_url?.url || '');
+      const match = /^data:([^;]+);base64,(.+)$/s.exec(url);
+      if (match) {
+        blocks.push({ type: 'image', source: { type: 'base64', media_type: match[1], data: match[2] } });
+      } else if (/^https?:\/\//i.test(url)) {
+        blocks.push({ type: 'image', source: { type: 'url', url } });
+      }
+    } else if (part.type === 'image' && part.source) {
+      blocks.push(part);
+    }
+  }
+  return blocks.length ? blocks : '';
+}
+
+function toAnthropicMessages(messages = []) {
+  const system = [];
+  const converted = [];
+  for (const message of messages) {
+    if (!message || !message.role) continue;
+    if (message.role === 'system') {
+      const text = textOf(message.content);
+      if (text) system.push(text);
+      continue;
+    }
+    if (message.role !== 'user' && message.role !== 'assistant') continue;
+    converted.push({ role: message.role, content: toAnthropicContent(message.content) });
+  }
+  return { system: system.join('\n\n'), messages: converted };
+}
+
+async function requestAnthropic({ baseUrl, apiKey, model, messages, temperature, maxTokens, signal }) {
+  const { system, messages: converted } = toAnthropicMessages(messages);
+  const res = await fetch(anthropicEndpoint(baseUrl), {
+    method: 'POST',
+    signal,
+    headers: {
+      'Content-Type': 'application/json',
+      'anthropic-version': '2023-06-01',
+      ...(apiKey ? { 'x-api-key': apiKey } : {}),
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: maxTokens,
+      temperature,
+      ...(system ? { system } : {}),
+      messages: converted,
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text();
+    let message = detail.slice(0, 200);
+    try {
+      const parsed = JSON.parse(detail);
+      message = parsed?.error?.message || message;
+    } catch {
+      /* keep raw detail */
+    }
+    const err = new Error(`HTTP ${res.status} ${message}`);
+    err.status = res.status;
+    err.detail = detail;
+    throw err;
+  }
+  const payload = await res.json();
+  const blocks = Array.isArray(payload?.content) ? payload.content : [];
+  return blocks
+    .filter((block) => block && block.type === 'text')
+    .map((block) => String(block.text || ''))
+    .join('');
+}
+
+export async function callChat({
+  baseUrl,
+  apiKey,
+  model,
+  provider,
+  messages,
+  temperature = 0.3,
+  jsonMode = true,
+  timeout = 60000,
+  maxTokens = 4096,
+}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
+  const mode = normalizeProvider(provider, baseUrl);
   try {
+    if (mode === 'anthropic') {
+      return await requestAnthropic({
+        baseUrl,
+        apiKey,
+        model,
+        messages,
+        temperature,
+        maxTokens,
+        signal: controller.signal,
+      });
+    }
     try {
-      return await requestOnce({ baseUrl, apiKey, model, messages, temperature, jsonMode, signal: controller.signal });
+      return await requestOpenAI({ baseUrl, apiKey, model, messages, temperature, jsonMode, signal: controller.signal });
     } catch (err) {
       // some OpenAI-compatible servers reject response_format; retry once in plain mode
       if (jsonMode && /response_format|json_object/i.test(String(err.detail || err.message))) {
-        return await requestOnce({ baseUrl, apiKey, model, messages, temperature, jsonMode: false, signal: controller.signal });
+        return await requestOpenAI({
+          baseUrl,
+          apiKey,
+          model,
+          messages,
+          temperature,
+          jsonMode: false,
+          signal: controller.signal,
+        });
       }
       throw err;
     }
@@ -168,6 +311,7 @@ export async function aiJSON({ system, user, fallback, temperature = 0.3, module
       baseUrl: config.baseUrl,
       apiKey: config.apiKey,
       model: config.model,
+      provider: config.provider,
       temperature,
       messages: [
         { role: 'system', content: system },
@@ -196,6 +340,7 @@ export async function aiText({ system, user, module, temperature = 0.6, timeout 
       baseUrl: config.baseUrl,
       apiKey: config.apiKey,
       model: config.model,
+      provider: config.provider,
       temperature,
       jsonMode: false,
       timeout,
@@ -210,12 +355,13 @@ export async function aiText({ system, user, module, temperature = 0.6, timeout 
   }
 }
 
-export async function testProfile({ baseUrl, apiKey, model }) {
+export async function testProfile({ baseUrl, apiKey, model, provider }) {
   const started = Date.now();
   const content = await callChat({
     baseUrl,
     apiKey,
     model,
+    provider,
     temperature: 0,
     jsonMode: false,
     timeout: 25000,

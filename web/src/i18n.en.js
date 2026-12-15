@@ -229,4 +229,65 @@ export const EN = {
   '会询问是否同时删除本机数据与 API Key；工作目录中的文件不会被删除。':
     'You will be asked whether to delete local data and API keys; files in your workspace folders are never deleted.',
   '仅桌面安装版支持一键卸载': 'One-click uninstall is only available in the installed desktop app',
+
+  // model protocols
+  '接口协议': 'API protocol',
+  'OpenAI 兼容': 'OpenAI compatible',
+  'Anthropic（Claude）': 'Anthropic (Claude)',
+  'Anthropic Messages API，适用于 Claude 官方接口或兼容代理':
+    'Anthropic Messages API for Claude or compatible gateways',
+  'OpenAI 兼容的 /chat/completions 接口': 'OpenAI-compatible /chat/completions endpoint',
+  '填到 /v1 即可，例如 https://api.anthropic.com/v1':
+    'Include /v1, e.g. https://api.anthropic.com/v1',
+  '不配置时使用本地规则引擎，结果可复现、可离线运行。填写 OpenAI 兼容或 Anthropic 接口即可切换为大模型。':
+    'Without a model, ScholarFlow uses reproducible local rules and works offline. Add an OpenAI-compatible or Anthropic endpoint to switch to an LLM.',
+
+  // differential analysis
+  '差异分析': 'Differential analysis',
+  '分组列': 'Group column',
+  '检验方法': 'Test method',
+  'Welch t 检验': "Welch's t-test",
+  'Wilcoxon 秩和检验': 'Wilcoxon rank-sum test',
+  '组 A': 'Group A',
+  '组 B': 'Group B',
+  'FDR 阈值': 'FDR threshold',
+  '最小 |log2FC|': 'Min |log2FC|',
+  '运行差异分析': 'Run differential analysis',
+  '每组至少 2 个样本；数值列按非负处理':
+    'At least 2 samples per group; numeric columns are treated as non-negative.',
+  '上调': 'Up',
+  '下调': 'Down',
+  '不显著': 'Not significant',
+  '上调 {n}': 'Up {n}',
+  '下调 {n}': 'Down {n}',
+  '不显著 {n}': 'NS {n}',
+  '组 A {a} 例 · 组 B {b} 例': 'Group A: {a} · Group B: {b}',
+  '火山图': 'Volcano plot',
+  '未生成图像，可能是本机缺少 Python 或绘图库。':
+    'No figure was generated. Python or the plotting libraries may be missing.',
+  '下载差异表 CSV': 'Download differential CSV',
+  '把火山图代码载入编辑器': 'Load volcano code into editor',
+  '已把火山图代码载入编辑器，可直接运行或继续修改':
+    'Volcano code loaded into the editor; run or keep editing it.',
+  '已保存到工作目录': 'Saved to workspace folders',
+  '特征': 'Feature',
+  'p 值': 'p-value',
+  '方向': 'Direction',
+  '仅显示前 30 个特征，完整结果请下载 CSV。':
+    'Showing the first 30 features; download the CSV for the full table.',
+  '请先在左侧选择数据集': 'Select a dataset on the left first',
+  '请先选择数据集': 'Select a dataset first',
+  '请选择分组列与两个分组': 'Choose a grouping column and two groups',
+  '该数据集没有可用的分组列，请上传包含分类列的 CSV。':
+    'This dataset has no usable grouping column. Upload a CSV that includes a categorical column.',
+  '差异分析完成：上调 {up} 个，下调 {down} 个':
+    'Differential analysis done: {up} up, {down} down',
+  '差异分析已完成，但未生成火山图':
+    'Differential analysis finished, but no volcano plot was generated.',
+  '{n} 类期刊图模板': '{n} journal-style chart templates',
+  '火山图（差异分析）': 'Volcano plot (differential)',
+  '对第一个分组列的两组做 Welch t 检验与 BH 校正，展示 log2FC 与 -log10 p，并标注显著上调/下调特征。':
+    'Welch t-test with BH correction between the first two groups of the first categorical column; plots log2FC vs -log10 p and labels significant features.',
+  '用示例差异结果展示火山图样式；选择带分组列的数据集后会自动替换为真实统计结果。':
+    'Demo volcano plot. Choose a dataset with a grouping column to use real statistics.',
 };

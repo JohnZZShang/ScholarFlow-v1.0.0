@@ -3,10 +3,14 @@ import { api } from '../api';
 import { useI18n } from '../i18n';
 import { Btn, Modal, Pill, Field, Loading } from './UI';
 
+const OPENAI_BASE = 'https://api.openai.com/v1';
+const ANTHROPIC_BASE = 'https://api.anthropic.com/v1';
+
 const EMPTY_FORM = {
   id: null,
   name: '',
-  baseUrl: 'https://api.openai.com/v1',
+  provider: 'openai',
+  baseUrl: OPENAI_BASE,
   model: '',
   apiKey: '',
 };
@@ -52,8 +56,26 @@ export default function ModelsPanel({ open, onClose, notify, onSaved }) {
   const modules = data?.modules || [];
 
   const startEdit = (p) => {
-    setForm({ id: p.id, name: p.name, baseUrl: p.baseUrl, model: p.model, apiKey: '' });
+    setForm({
+      id: p.id,
+      name: p.name,
+      provider: p.provider || 'openai',
+      baseUrl: p.baseUrl,
+      model: p.model,
+      apiKey: '',
+    });
     setFormOpen(true);
+  };
+
+  const changeProvider = (provider) => {
+    setForm((prev) => {
+      const isDefault = !prev.baseUrl || prev.baseUrl === OPENAI_BASE || prev.baseUrl === ANTHROPIC_BASE;
+      return {
+        ...prev,
+        provider,
+        baseUrl: isDefault ? (provider === 'anthropic' ? ANTHROPIC_BASE : OPENAI_BASE) : prev.baseUrl,
+      };
+    });
   };
 
   const saveProfile = async () => {
@@ -155,7 +177,7 @@ export default function ModelsPanel({ open, onClose, notify, onSaved }) {
                         {defaultId === p.id && <Pill tone="accent" >{t('默认')}</Pill>}
                       </div>
                       <div className="model-meta">
-                        {p.model} · {p.baseUrl.replace(/^https?:\/\//, '')} · {p.hasKey ? p.keyMask : t('无密钥')}
+                        {p.provider === 'anthropic' ? 'Anthropic' : 'OpenAI'} · {p.model} · {p.baseUrl.replace(/^https?:\/\//, '')} · {p.hasKey ? p.keyMask : t('无密钥')}
                       </div>
                       {tests[p.id] && (
                         <div className="small" style={{ color: tests[p.id].ok ? 'var(--ok)' : 'var(--danger)', marginTop: 4 }}>
@@ -175,7 +197,7 @@ export default function ModelsPanel({ open, onClose, notify, onSaved }) {
               <div className="empty" style={{ padding: '20px 12px' }}>
                 <div className="empty-title">{t('还没有配置模型')}</div>
                 <p className="empty-desc">
-                  {t('不配置时使用本地规则引擎，结果可复现、可离线运行。填写任意 OpenAI 兼容接口即可切换为大模型。')}
+                  {t('不配置时使用本地规则引擎，结果可复现、可离线运行。填写 OpenAI 兼容或 Anthropic 接口即可切换为大模型。')}
                 </p>
               </div>
             )}
@@ -187,22 +209,41 @@ export default function ModelsPanel({ open, onClose, notify, onSaved }) {
           {formOpen && (
             <div className="settings-block" style={{ border: '1px solid var(--rule)', borderRadius: 12, padding: 14 }}>
               <div className="settings-label">{form.id ? t('编辑模型') : t('新增模型')}</div>
+              <Field
+                label={t('接口协议')}
+                hint={form.provider === 'anthropic'
+                  ? t('Anthropic Messages API，适用于 Claude 官方接口或兼容代理')
+                  : t('OpenAI 兼容的 /chat/completions 接口')}
+              >
+                <select value={form.provider} onChange={(e) => changeProvider(e.target.value)}>
+                  <option value="openai">{t('OpenAI 兼容')}</option>
+                  <option value="anthropic">{t('Anthropic（Claude）')}</option>
+                </select>
+              </Field>
               <div className="form-grid">
                 <Field label={t('配置名称')} hint={t('例如：实验室 DeepSeek、个人 GPT')}>
                   <input type="text" value={form.name} placeholder={t('给这个模型起个名字')}
                     onChange={(e) => setForm({ ...form, name: e.target.value })} />
                 </Field>
                 <Field label={t('模型名称')} hint={t('接口要求的 model 字段')}>
-                  <input type="text" value={form.model} placeholder="deepseek-chat / gpt-4o-mini"
+                  <input type="text" value={form.model}
+                    placeholder={form.provider === 'anthropic' ? 'claude-sonnet-4-5' : 'deepseek-chat / gpt-4o-mini'}
                     onChange={(e) => setForm({ ...form, model: e.target.value })} />
                 </Field>
               </div>
-              <Field label="Base URL" hint={t('需包含版本路径，例如 https://api.openai.com/v1')}>
-                <input type="text" value={form.baseUrl} placeholder="https://api.example.com/v1"
+              <Field
+                label="Base URL"
+                hint={form.provider === 'anthropic'
+                  ? t('填到 /v1 即可，例如 https://api.anthropic.com/v1')
+                  : t('需包含版本路径，例如 https://api.openai.com/v1')}
+              >
+                <input type="text" value={form.baseUrl}
+                  placeholder={form.provider === 'anthropic' ? ANTHROPIC_BASE : OPENAI_BASE}
                   onChange={(e) => setForm({ ...form, baseUrl: e.target.value })} />
               </Field>
               <Field label="API Key" hint={form.id ? t('留空表示保持原密钥不变') : t('本地服务（如 Ollama）可留空')}>
-                <input type="password" value={form.apiKey} placeholder={form.id ? t('••••••（不修改）') : 'sk-…'}
+                <input type="password" value={form.apiKey}
+                  placeholder={form.id ? t('••••••（不修改）') : (form.provider === 'anthropic' ? 'sk-ant-…' : 'sk-…')}
                   onChange={(e) => setForm({ ...form, apiKey: e.target.value })} />
               </Field>
               <div className="row mt-8">

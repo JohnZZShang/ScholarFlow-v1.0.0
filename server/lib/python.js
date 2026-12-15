@@ -39,11 +39,17 @@ except Exception as _err:
     print("[ScholarFlow] 图像保存失败:", _err)
 `;
 
-export async function runPython(code, csvText) {
+export async function runPython(code, csvText, extraFiles = null) {
   const dir = fs.mkdtempSync(path.join(TMP_DIR, 'run-'));
   const started = Date.now();
   try {
     if (csvText) fs.writeFileSync(path.join(dir, 'data.csv'), csvText, 'utf8');
+    if (extraFiles && typeof extraFiles === 'object') {
+      for (const [name, content] of Object.entries(extraFiles)) {
+        if (!name || path.basename(name) !== name) continue;
+        fs.writeFileSync(path.join(dir, name), String(content ?? ''), 'utf8');
+      }
+    }
     fs.writeFileSync(path.join(dir, 'main.py'), `${PREAMBLE}\n${code}\n${POSTAMBLE}`, 'utf8');
     let stdout = '';
     let stderr = '';

@@ -25,6 +25,33 @@ export default function Analyze() {
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const [sample, setSample] = useState({ image: null, note: '', reply: '', busy: false });
+  const [diffForm, setDiffForm] = useState({
+    groupCol: '',
+    groupA: '',
+    groupB: '',
+    method: 'welch',
+    alpha: 0.05,
+    minAbsLog2FC: 1,
+  });
+  const [diffGroups, setDiffGroups] = useState([]);
+  const [diffBusy, setDiffBusy] = useState(false);
+  const [diffResult, setDiffResult] = useState(null);
+
+  const loadGroups = async (column) => {
+    if (!datasetId || !column) return;
+    try {
+      const data = await api(`/analyze/datasets/${datasetId}/groups?column=${encodeURIComponent(column)}`);
+      setDiffGroups(data.groups || []);
+      setDiffForm((prev) => ({
+        ...prev,
+        groupCol: column,
+        groupA: data.groups?.[0]?.value || '',
+        groupB: data.groups?.[1]?.value || '',
+      }));
+    } catch (e) {
+      notify(e.message, 'error');
+    }
+  };
 
   const loadDatasets = async (selectId) => {
     const data = await api('/analyze/datasets');
@@ -56,6 +83,13 @@ export default function Analyze() {
         if (picked) {
           setTemplateId(picked.id);
           setCode(lang === 'r' ? picked.rCode || '' : picked.code);
+        }
+        setDiffResult(null);
+        const firstCategory = data.info?.categorical?.[0];
+        if (firstCategory) loadGroups(firstCategory);
+        else {
+          setDiffGroups([]);
+          setDiffForm((prev) => ({ ...prev, groupCol: '', groupA: '', groupB: '' }));
         }
       })
       .catch((e) => notify(e.message, 'error'));
@@ -203,6 +237,60 @@ export default function Analyze() {
     }
   };
 
+  const runDiff = async () => {
+    if (!datasetId) return notify(t('请先选择数据集'), 'error');
+    if (!diffForm.groupCol || !diffForm.groupA || !diffForm.groupB) {
+      return notify(t('请选择分组列与两个分组'), 'error');
+    }
+    try {
+      setDiffBusy(true);
+      setDiffResult(null);
+      const data = await api('/analyze/differential', {
+        method: 'POST',
+        body: { datasetId, ...diffForm },
+      });
+      setDiffResult(data.analysis);
+      if (data.analysis.image) {
+        notify(t('差异分析完成：上调 {up} 个，下调 {down} 个', {
+          up: data.analysis.summary.up,
+          down: data.analysis.summary.down,
+        }));
+      } else {
+        notify(t('差异分析已完成，但未生成火山图'), 'error');
+      }
+    } catch (e) {
+      notify(e.message, 'error');
+    } finally {
+      setDiffBusy(false);
+    }
+  };
+
+  const downloadDiffCsv = () => {
+    if (!diffResult?.csv) return;
+    const blob = new Blob([diffResult.csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${datasets.find((d) => d.id === datasetId)?.name || 'differential'}-differential.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const loadVolcanoCode = () => {
+    if (!diffResult?.editableCode) return;
+    setCode(diffResult.editableCode);
+    setTemplateId('volcano');
+    setMode('templates');
+    notify(t('已把火山图代码载入编辑器，可直接运行或继续修改'));
+  };
+
+  const formatP = (value) => {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '-';
+    if (number === 0) return '0';
+    return number < 0.001 ? number.toExponential(2) : number.toFixed(4);
+  };
+
   return (
     <div>
       <div className="page-head">
@@ -216,7 +304,7 @@ export default function Analyze() {
         <div className="row">
           <Pill tone="accent">{t('Python 执行')}</Pill>
           <Pill tone="accent">{t('R 代码导出')}</Pill>
-          <Pill tone="accent">{t('7 类期刊图模板')}</Pill>
+          <Pill tone="accent">{t('{n} 类期刊图模板', { n: templates.length || 17 })}</Pill>
         </div>
       </div>
 
@@ -312,6 +400,7 @@ export default function Analyze() {
             <Tabs
               tabs={[
                 { id: 'templates', label: t('模板绘图') },
+                { id: 'diff', label: t('差异分析') },
                 { id: 'chat', label: t('对话改图') },
                 { id: 'replicate', label: t('样例复刻') },
               ]}
@@ -342,6 +431,166 @@ export default function Analyze() {
                 <div className="small dim" style={{ marginTop: 8 }}>
                   {t(templates.find((tpl) => tpl.id === templateId)?.desc || '')}
                 </div>
+              </div>
+            )}
+
+            {mode === 'diff' && (
+              <div style={{ marginBottom: 12 }}>
+                {!datasetId ? (
+                  <div className="small dim">{t('请先在左侧选择数据集')}</div>
+                ) : !info?.categorical?.length ? (
+                  <div className="small dim">{t('该数据集没有可用的分组列，请上传包含分类列的 CSV。')}</div>
+                ) : (
+                  <>
+                    <div className="form-grid">
+                      <Field label={t('分组列')}>
+                        <select
+                          value={diffForm.groupCol}
+                          onChange={(e) => {
+                            setDiffResult(null);
+                            loadGroups(e.target.value);
+                          }}
+                        >
+                          {(info.categorical || []).map((col) => (
+                            <option key={col} value={col}>{col}</option>
+                          ))}
+                        </select>
+                      </Field>
+                      <Field label={t('检验方法')}>
+                        <select
+                          value={diffForm.method}
+                          onChange={(e) => {
+                            setDiffResult(null);
+                            setDiffForm({ ...diffForm, method: e.target.value });
+                          }}
+                        >
+                          <option value="welch">{t('Welch t 检验')}</option>
+                          <option value="wilcoxon">{t('Wilcoxon 秩和检验')}</option>
+                        </select>
+                      </Field>
+                    </div>
+                    <div className="form-grid">
+                      <Field label={t('组 A')}>
+                        <select
+                          value={diffForm.groupA}
+                          onChange={(e) => {
+                            setDiffResult(null);
+                            setDiffForm({ ...diffForm, groupA: e.target.value });
+                          }}
+                        >
+                          {diffGroups.map((group) => (
+                            <option key={group.value} value={group.value}>{group.value}（{group.count}）</option>
+                          ))}
+                        </select>
+                      </Field>
+                      <Field label={t('组 B')}>
+                        <select
+                          value={diffForm.groupB}
+                          onChange={(e) => {
+                            setDiffResult(null);
+                            setDiffForm({ ...diffForm, groupB: e.target.value });
+                          }}
+                        >
+                          {diffGroups.map((group) => (
+                            <option key={group.value} value={group.value}>{group.value}（{group.count}）</option>
+                          ))}
+                        </select>
+                      </Field>
+                    </div>
+                    <div className="form-grid">
+                      <Field label={t('FDR 阈值')}>
+                        <input
+                          type="number"
+                          min="0.001"
+                          max="0.5"
+                          step="0.01"
+                          value={diffForm.alpha}
+                          onChange={(e) => setDiffForm({ ...diffForm, alpha: Number(e.target.value) })}
+                        />
+                      </Field>
+                      <Field label={t('最小 |log2FC|')}>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.1"
+                          value={diffForm.minAbsLog2FC}
+                          onChange={(e) => setDiffForm({ ...diffForm, minAbsLog2FC: Number(e.target.value) })}
+                        />
+                      </Field>
+                    </div>
+                    <div className="row mt-8">
+                      <Btn size="sm" variant="primary" loading={diffBusy} onClick={runDiff}>
+                        {t('运行差异分析')}
+                      </Btn>
+                      <span className="dim small">{t('每组至少 2 个样本；数值列按非负处理')}</span>
+                    </div>
+
+                    {diffResult && (
+                      <div className="mt-12">
+                        <div className="row">
+                          <Pill tone="red">{t('上调 {n}', { n: diffResult.summary.up })}</Pill>
+                          <Pill tone="accent">{t('下调 {n}', { n: diffResult.summary.down })}</Pill>
+                          <Pill>{t('不显著 {n}', { n: diffResult.summary.ns })}</Pill>
+                          <span className="dim small">
+                            {t('组 A {a} 例 · 组 B {b} 例', {
+                              a: diffResult.groupSizes?.[diffResult.groupA] ?? diffResult.nA,
+                              b: diffResult.groupSizes?.[diffResult.groupB] ?? diffResult.nB,
+                            })}
+                          </span>
+                        </div>
+                        {diffResult.image ? (
+                          <img className="output-img mt-12" src={diffResult.image} alt={t('火山图')} />
+                        ) : (
+                          <div className="panel tight mt-12" style={{ borderColor: 'rgba(245,184,97,0.3)', background: 'rgba(245,184,97,0.06)' }}>
+                            <div className="small" style={{ color: 'var(--amber)' }}>
+                              {t('未生成图像，可能是本机缺少 Python 或绘图库。')}
+                            </div>
+                            {diffResult.stderr && <pre className="log err mt-8">{diffResult.stderr}</pre>}
+                          </div>
+                        )}
+                        <div className="row mt-8">
+                          <Btn size="sm" variant="teal" onClick={downloadDiffCsv}>{t('下载差异表 CSV')}</Btn>
+                          {diffResult.image && (
+                            <a href={diffResult.image} download="volcano.png" className="small">{t('下载 PNG')}</a>
+                          )}
+                          <Btn size="sm" variant="ghost" onClick={loadVolcanoCode}>{t('把火山图代码载入编辑器')}</Btn>
+                          {diffResult.savedPaths?.length > 0 && (
+                            <span className="dim small">{t('已保存到工作目录')}</span>
+                          )}
+                        </div>
+                        <div className="mt-12" style={{ overflowX: 'auto' }}>
+                          <table className="table">
+                            <thead>
+                              <tr>
+                                <th>{t('特征')}</th>
+                                <th>log2FC</th>
+                                <th>{t('p 值')}</th>
+                                <th>FDR</th>
+                                <th>{t('方向')}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {diffResult.results.slice(0, 30).map((row) => (
+                                <tr key={row.feature}>
+                                  <td className="mono" style={{ fontSize: 11 }}>{row.feature}</td>
+                                  <td>{Number(row.log2FC).toFixed(2)}</td>
+                                  <td>{formatP(row.p)}</td>
+                                  <td>{formatP(row.fdr)}</td>
+                                  <td>
+                                    {row.direction === 'up' ? t('上调') : row.direction === 'down' ? t('下调') : t('不显著')}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                          {diffResult.results.length > 30 && (
+                            <div className="dim small mt-8">{t('仅显示前 30 个特征，完整结果请下载 CSV。')}</div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             )}
 

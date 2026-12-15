@@ -125,6 +125,7 @@ CREATE TABLE IF NOT EXISTS model_profiles (
   base_url TEXT NOT NULL,
   api_key TEXT NOT NULL DEFAULT '',
   model TEXT NOT NULL,
+  provider TEXT NOT NULL DEFAULT 'openai',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -145,6 +146,12 @@ CREATE TABLE IF NOT EXISTS glossary_terms (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_glossary_unique ON glossary_terms(source_lang, source);
 `);
+
+// Older databases predate multi-protocol model profiles.
+const modelProfileColumns = db.prepare('PRAGMA table_info(model_profiles)').all();
+if (!modelProfileColumns.some((col) => col.name === 'provider')) {
+  db.exec("ALTER TABLE model_profiles ADD COLUMN provider TEXT NOT NULL DEFAULT 'openai'");
+}
 
 export const all = (sql, ...args) => db.prepare(sql).all(...args);
 export const one = (sql, ...args) => db.prepare(sql).get(...args);

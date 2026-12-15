@@ -35,6 +35,15 @@ const EN = {
   '未检测到 Python 3。请先安装 Python 3（安装时勾选 Add Python to PATH），再重新运行绘图。':
     'Python 3 was not found. Install Python 3 (tick "Add Python to PATH") and run the plot again.',
   '无法连接文献数据库，请检查网络后重试': 'Cannot reach the literature database. Check your network and retry.',
+  '请选择有效的分组列': 'Choose a valid grouping column',
+  '请选择两个存在的分组': 'Choose two existing groups',
+  '组 A 与组 B 不能相同': 'Group A and Group B must be different',
+  '每个分组至少需要 2 个样本': 'Each group needs at least 2 samples',
+  '没有可分析的连续变量': 'No numeric feature available for analysis',
+  '两组数据不足，无法计算差异（每个特征每个组至少需要 2 个有效值）':
+    'Not enough data for a differential test (each feature needs at least 2 valid values per group).',
+  '分组列不存在': 'Grouping column not found',
+  '请选择两个不同的分组': 'Choose two different groups',
 
   // write
   '草稿不存在': 'Draft not found',

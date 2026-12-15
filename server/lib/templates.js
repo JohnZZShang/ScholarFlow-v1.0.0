@@ -1,3 +1,5 @@
+import { volcanoCode } from './differential.js';
+
 export function parseCsv(csv) {
   const lines = String(csv || '').trim().split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) throw new Error('CSV 至少需要表头与一行数据');
@@ -88,7 +90,31 @@ ggplot(melted, aes(Var1, Var2, fill = value)) +
   theme_minimal()`,
 };
 
-export function buildTemplates({ numeric, categorical, hasDataset }) {
+function demoVolcanoCode() {
+  const results = [];
+  let seed = 17;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  for (let i = 0; i < 220; i += 1) {
+    const log2FC = (rand() - 0.5) * 6;
+    const p = Math.max(1e-12, Math.min(1, Math.exp(-Math.abs(log2FC) * 2.1) * (0.25 + rand() * 0.9)));
+    const fdr = Math.min(1, p * 2);
+    results.push({ feature: `Gene${i + 1}`, log2FC, p, fdr, significant: fdr <= 0.05 && Math.abs(log2FC) >= 1 });
+  }
+  return volcanoCode({
+    results,
+    groupA: 'Control',
+    groupB: 'Treatment',
+    alpha: 0.05,
+    minAbsLog2FC: 1,
+    method: 'welch',
+    embed: true,
+  });
+}
+
+export function buildTemplates({ numeric, categorical, hasDataset, volcano }) {
   const num1 = numeric[0] || 'value';
   const num2 = numeric[1] || numeric[0] || 'value';
   const num3 = numeric[2] || num2;
@@ -354,6 +380,15 @@ ax1.set_title("${num2} and ${num3} across ${num1}")
 `,
       rCode: '',
     },
+    {
+      id: 'volcano',
+      name: '火山图（差异分析）',
+      desc: volcano && volcano.results?.length
+        ? '对第一个分组列的两组做 Welch t 检验与 BH 校正，展示 log2FC 与 -log10 p，并标注显著上调/下调特征。'
+        : '用示例差异结果展示火山图样式；选择带分组列的数据集后会自动替换为真实统计结果。',
+      code: volcano && volcano.results?.length ? volcanoCode({ ...volcano, embed: true }) : demoVolcanoCode(),
+      rCode: '',
+    },
   ];
 
   return py.map((t) => ({
@@ -364,10 +399,18 @@ ax1.set_title("${num2} and ${num3} across ${num1}")
   }));
 }
 
-export function suggestChart({ numeric, categorical, hasDataset }) {
+export function suggestChart({ numeric, categorical, hasDataset, volcano }) {
   const num1 = numeric[0] || 'value';
   const num2 = numeric[1] || num1;
   const cat1 = categorical[0] || 'group';
+  if (hasDataset && volcano && (volcano.summary?.up || 0) + (volcano.summary?.down || 0) > 0) {
+    const signal = volcano.summary.up + volcano.summary.down;
+    return {
+      chart: 'volcano',
+      reason: `按「${volcano.groupCol}」分组后发现 ${signal} 个显著差异特征，火山图可同时展示效应量与显著性。`,
+      code: '',
+    };
+  }
   if (!hasDataset) {
     return {
       chart: 'bar',

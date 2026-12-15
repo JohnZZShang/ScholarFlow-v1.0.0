@@ -10,7 +10,6 @@
   "上传 CSV，选择图表模板，直接在本机执行 Python（matplotlib / seaborn）出图；R 代码可一键复制到 RStudio。所有图都基于真实数据，而不是示意图。": "Upload a CSV, pick a chart template, and run Python (matplotlib / seaborn) locally to generate figures. R code can be copied to RStudio in one click. Every figure comes from your real data, not a mock-up.",
   "Python 执行": "Python execution",
   "R 代码导出": "R code export",
-  "7 类期刊图模板": "7 journal figure templates",
   "数据集": "Datasets",
   "{n} 个": "{n} datasets",
   "点击上传 CSV": "Click to upload a CSV",

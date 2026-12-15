@@ -5,6 +5,7 @@ import {
   aiStatus,
   listProfiles,
   maskKey,
+  normalizeProvider,
   readSettings,
   resolveConfig,
   saveSettings,
@@ -16,6 +17,7 @@ export const modelsRouter = Router();
 const shape = (p) => ({
   id: p.id,
   name: p.name,
+  provider: normalizeProvider(p.provider, p.base_url),
   baseUrl: p.base_url,
   model: p.model,
   keyMask: maskKey(p.api_key),
@@ -35,7 +37,7 @@ modelsRouter.get('/', (req, res) => {
   const effective = Object.fromEntries(
     MODULES.map((m) => {
       const config = resolveConfig(m.key);
-      return [m.key, config ? { name: config.name, model: config.model, source: config.source } : null];
+      return [m.key, config ? { name: config.name, model: config.model, provider: config.provider, source: config.source } : null];
     }),
   );
   res.json({
@@ -52,13 +54,15 @@ modelsRouter.post('/', (req, res) => {
   try {
     const { name, baseUrl, model, apiKey } = req.body || {};
     validate({ name, baseUrl, model });
+    const provider = normalizeProvider(req.body?.provider, baseUrl);
     const stamp = now();
     const inserted = run(
-      'INSERT INTO model_profiles (name, base_url, api_key, model, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO model_profiles (name, base_url, api_key, model, provider, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
       String(name).trim(),
       String(baseUrl).trim().replace(/\/$/, ''),
       String(apiKey || '').trim(),
       String(model).trim(),
+      provider,
       stamp,
       stamp,
     );
@@ -83,12 +87,14 @@ modelsRouter.put('/:id', (req, res) => {
     const model = req.body?.model ?? existing.model;
     validate({ name, baseUrl, model });
     const apiKey = req.body?.apiKey ? String(req.body.apiKey).trim() : existing.api_key;
+    const provider = normalizeProvider(req.body?.provider ?? existing.provider, baseUrl);
     run(
-      'UPDATE model_profiles SET name = ?, base_url = ?, api_key = ?, model = ?, updated_at = ? WHERE id = ?',
+      'UPDATE model_profiles SET name = ?, base_url = ?, api_key = ?, model = ?, provider = ?, updated_at = ? WHERE id = ?',
       String(name).trim(),
       String(baseUrl).trim().replace(/\/$/, ''),
       apiKey,
       String(model).trim(),
+      provider,
       now(),
       id,
     );
@@ -127,6 +133,7 @@ modelsRouter.post('/:id/test', async (req, res) => {
       baseUrl: profile.base_url,
       apiKey: req.body?.apiKey || profile.api_key,
       model: profile.model,
+      provider: profile.provider,
     });
     res.json({ ok: true, ...result });
   } catch (err) {

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Router } from 'express';
 import { all, one, run, now, json, RUNS_DIR } from '../db.js';
 import { parseCsv, inferColumns, buildTemplates, suggestChart } from '../lib/templates.js';
+import { runDifferential, differentialCsv, volcanoCode, pickDefaultGroups } from '../lib/differential.js';
 import { runPython, hasR } from '../lib/python.js';
 import { callChat, resolveConfig } from '../ai/provider.js';
 import { saveArtifact } from '../lib/workspace.js';
@@ -67,6 +68,26 @@ analyzeRouter.get('/datasets/:id', (req, res) => {
   });
 });
 
+analyzeRouter.get('/datasets/:id/groups', (req, res) => {
+  const row = one('SELECT * FROM datasets WHERE id = ?', Number(req.params.id));
+  if (!row) return res.status(404).json({ error: '数据集不存在' });
+  const column = String(req.query.column || '');
+  const parsed = parseCsv(row.csv);
+  const index = parsed.header.indexOf(column);
+  if (index < 0) return res.status(400).json({ error: '分组列不存在' });
+  const counts = new Map();
+  for (const record of parsed.rows) {
+    const value = String(record[index] ?? '').trim();
+    if (!value) continue;
+    counts.set(value, (counts.get(value) || 0) + 1);
+    if (counts.size > 100) break;
+  }
+  res.json({
+    column,
+    groups: [...counts.entries()].map(([value, count]) => ({ value, count })),
+  });
+});
+
 analyzeRouter.delete('/datasets/:id', (req, res) => {
   run('DELETE FROM datasets WHERE id = ?', Number(req.params.id));
   res.json({ ok: true });
@@ -76,17 +97,120 @@ analyzeRouter.get('/templates', (req, res) => {
   const datasetId = req.query.datasetId ? Number(req.query.datasetId) : null;
   const row = datasetId ? one('SELECT * FROM datasets WHERE id = ?', datasetId) : null;
   let info = { numeric: [], categorical: [], hasDataset: false };
+  let volcano = null;
   if (row) {
     const parsed = parseCsv(row.csv);
     const types = inferColumns(parsed.header, parsed.rows);
     info = { numeric: types.numeric, categorical: types.categorical, hasDataset: true };
+    const defaultGroups = pickDefaultGroups(parsed.header, parsed.rows, types.categorical);
+    if (defaultGroups && types.numeric.length) {
+      try {
+        volcano = runDifferential({
+          header: parsed.header,
+          rows: parsed.rows,
+          ...defaultGroups,
+          features: types.numeric.slice(0, 200),
+          method: 'welch',
+          alpha: 0.05,
+          minAbsLog2FC: 1,
+        });
+      } catch {
+        volcano = null;
+      }
+    }
   }
   res.json({
-    templates: buildTemplates(info),
-    suggestion: suggestChart(info),
+    templates: buildTemplates({ ...info, volcano }),
+    suggestion: suggestChart({ ...info, volcano }),
     info,
     rAvailable: hasR(),
   });
+});
+
+analyzeRouter.post('/differential', async (req, res, next) => {
+  try {
+    const dataset = one('SELECT * FROM datasets WHERE id = ?', Number(req.body?.datasetId));
+    if (!dataset) return res.status(404).json({ error: '数据集不存在' });
+
+    const parsed = parseCsv(dataset.csv);
+    const types = inferColumns(parsed.header, parsed.rows);
+    const groupCol = String(req.body?.groupCol || types.categorical[0] || '').trim();
+    if (!groupCol || !parsed.header.includes(groupCol)) {
+      return res.status(400).json({ error: '请选择有效的分组列' });
+    }
+
+    const counts = new Map();
+    const groupIndex = parsed.header.indexOf(groupCol);
+    for (const record of parsed.rows) {
+      const value = String(record[groupIndex] ?? '').trim();
+      if (value) counts.set(value, (counts.get(value) || 0) + 1);
+    }
+    const values = [...counts.keys()];
+    const groupA = String(req.body?.groupA || values[0] || '').trim();
+    const groupB = String(req.body?.groupB || values[1] || '').trim();
+    if (!counts.has(groupA) || !counts.has(groupB)) {
+      return res.status(400).json({ error: '请选择两个存在的分组' });
+    }
+    if (groupA === groupB) return res.status(400).json({ error: '组 A 与组 B 不能相同' });
+    if ((counts.get(groupA) || 0) < 2 || (counts.get(groupB) || 0) < 2) {
+      return res.status(400).json({ error: '每个分组至少需要 2 个样本' });
+    }
+
+    const features =
+      Array.isArray(req.body?.features) && req.body.features.length
+        ? req.body.features.map(String).filter((feature) => types.numeric.includes(feature))
+        : types.numeric;
+    if (!features.length) return res.status(400).json({ error: '没有可分析的连续变量' });
+
+    const analysis = runDifferential({
+      header: parsed.header,
+      rows: parsed.rows,
+      groupCol,
+      groupA,
+      groupB,
+      features,
+      method: req.body?.method,
+      alpha: req.body?.alpha,
+      minAbsLog2FC: req.body?.minAbsLog2FC,
+    });
+    if (!analysis.results.length) {
+      return res.status(400).json({ error: '两组数据不足，无法计算差异（每个特征每个组至少需要 2 个有效值）' });
+    }
+
+    const csv = differentialCsv(analysis.results);
+    const savedPaths = [saveArtifact('analyze', '', `${dataset.name}-differential.csv`, csv)].filter(Boolean);
+    let image = null;
+    let stderr = '';
+    let duration = 0;
+    try {
+      const code = volcanoCode({ ...analysis, dataFile: 'differential.csv' });
+      const result = await runPython(code, dataset.csv, { 'differential.csv': csv });
+      duration = result.duration;
+      stderr = result.stderr || '';
+      if (result.ok && result.image) {
+        image = `data:image/png;base64,${result.image}`;
+        const png = saveArtifact('analyze', '', `${dataset.name}-volcano.png`, Buffer.from(result.image, 'base64'));
+        if (png) savedPaths.push(png);
+      }
+    } catch (err) {
+      stderr = err.message;
+    }
+
+    const editableCode = volcanoCode({ ...analysis, embed: true });
+    res.json({
+      analysis: {
+        ...analysis,
+        image,
+        stderr,
+        duration,
+        csv,
+        savedPaths,
+        editableCode,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 analyzeRouter.post('/run', async (req, res, next) => {
@@ -189,7 +313,7 @@ analyzeRouter.delete('/runs/:id', (req, res) => {
    ------------------------------------------------------------------ */
 
 const PLOT_SYSTEM = `你是 ScholarFlow 的科研绘图助手，服务对象是本科生与低年级研究生。
-运行环境固定为：Python 3，已安装 pandas、numpy、matplotlib、seaborn、scipy；当前工作目录有一个 data.csv。
+运行环境固定为：Python 3，已安装 pandas、numpy、matplotlib、seaborn；当前工作目录有一个 data.csv。
 平台会在代码执行后自动保存当前 figure，因此代码里不要调用 plt.show() 或 plt.savefig()。
 硬性要求：
 1. 只使用上述库，禁止联网、读取 data.csv 之外的文件、安装依赖。
@@ -242,6 +366,7 @@ analyzeRouter.get('/ai-status', (req, res) => {
     available: Boolean(config),
     name: config?.name || null,
     model: config?.model || null,
+    provider: config?.provider || null,
     vision: Boolean(config),
   });
 });
@@ -280,6 +405,7 @@ analyzeRouter.post('/chat', async (req, res) => {
       baseUrl: config.baseUrl,
       apiKey: config.apiKey,
       model: config.model,
+      provider: config.provider,
       temperature: 0.2,
       timeout: 120000,
       messages: [
@@ -322,6 +448,7 @@ analyzeRouter.post('/replicate', async (req, res) => {
       baseUrl: config.baseUrl,
       apiKey: config.apiKey,
       model: config.model,
+      provider: config.provider,
       temperature: 0.2,
       timeout: 120000,
       messages: [
