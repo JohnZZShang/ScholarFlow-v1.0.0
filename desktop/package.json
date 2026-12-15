@@ -79,6 +79,11 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "ScholarFlow",
+      "language": "2052",
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
       "deleteAppDataOnUninstall": false
     },
     "mac": {

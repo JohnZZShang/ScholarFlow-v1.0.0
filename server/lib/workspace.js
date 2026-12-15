@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { one, run, now, json } from '../db.js';
 
@@ -13,6 +14,13 @@ export const WORKSPACE_MODULES = [
 
 const moduleKeys = new Set(WORKSPACE_MODULES.map((m) => m.key));
 
+const expandHome = (value) => {
+  const text = String(value || '').trim();
+  if (text === '~') return os.homedir();
+  if (text.startsWith('~/') || text.startsWith('~\\')) return path.join(os.homedir(), text.slice(2));
+  return text;
+};
+
 export function getWorkspace() {
   const row = one('SELECT value FROM settings WHERE key = ?', KEY);
   const saved = row ? json(row.value, {}) : {};
@@ -23,7 +31,7 @@ export function getWorkspace() {
 }
 
 function resolveFolder(root, folder, fallbackFolder) {
-  const value = folder || fallbackFolder;
+  const value = expandHome(folder || fallbackFolder);
   if (!value) return root || null;
   if (path.isAbsolute(value)) return value;
   if (!root) return null;
@@ -41,7 +49,7 @@ export function resolvedWorkspace() {
 }
 
 export function saveWorkspace({ root, folders }) {
-  const cleanRoot = String(root || '').trim();
+  const cleanRoot = expandHome(root);
   if (cleanRoot && !path.isAbsolute(cleanRoot)) {
     const err = new Error('工作目录必须是绝对路径');
     err.status = 400;
@@ -50,7 +58,7 @@ export function saveWorkspace({ root, folders }) {
   const cleanFolders = {};
   if (folders && typeof folders === 'object') {
     for (const m of WORKSPACE_MODULES) {
-      const value = String(folders[m.key] || '').trim();
+      const value = expandHome(folders[m.key]);
       if (value) cleanFolders[m.key] = value;
     }
   }
@@ -80,8 +88,10 @@ export function safeName(name, fallback = 'untitled') {
   const value = String(name || '')
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
     .replace(/\s+/g, ' ')
+    .replace(/[. ]+$/, '')
     .trim()
-    .slice(0, 80);
+    .slice(0, 80)
+    .replace(/[. ]+$/, '');
   return value || fallback;
 }
 

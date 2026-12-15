@@ -1,0 +1,6 @@
+{
+  "name": "scholarflow-server",
+  "private": true,
+  "type": "module",
+  "description": "ScholarFlow local API server bundled inside the desktop app"
+}
