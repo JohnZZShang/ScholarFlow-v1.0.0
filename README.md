@@ -25,6 +25,7 @@
 ## 在 GitHub Codespaces 中运行
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/JohnZZShang/ScholarFlow-v1.0.0)
+[![Devcontainer verification](https://github.com/JohnZZShang/ScholarFlow-v1.0.0/actions/workflows/devcontainer.yml/badge.svg)](https://github.com/JohnZZShang/ScholarFlow-v1.0.0/actions/workflows/devcontainer.yml)
 
 不想在本机安装环境时，可以直接在 GitHub 的云端开发环境里运行完整 Web 版：
 
