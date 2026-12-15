@@ -4,8 +4,66 @@ import { aiJSON } from '../ai/provider.js';
 import { prompts } from '../ai/prompts.js';
 import { structureIdea, scoreIdea, coachIdeaStep } from '../ai/mock.js';
 import { clip } from '../lib/text.js';
+import { saveArtifact } from '../lib/workspace.js';
 
 export const ideateRouter = Router();
+
+const SCORE_LABELS = {
+  specificity: '具体性',
+  measurability: '可测量性',
+  novelty: '新颖性',
+  feasibility: '可行性',
+  significance: '重要性',
+  total: '综合',
+};
+
+const ideaMarkdown = (idea) => {
+  const s = idea.structured || {};
+  const scores = idea.scores || {};
+  return [
+    `# ${idea.title}`,
+    '',
+    `- 领域：${idea.domain || '未填写'}`,
+    `- 创建时间：${idea.createdAt}`,
+    '',
+    '## 研究问题',
+    s.question || '（待补充）',
+    '',
+    '## 研究对象',
+    s.population || '（待补充）',
+    '',
+    '## 自变量 / 暴露',
+    s.exposure || '（待补充）',
+    '',
+    '## 因变量 / 结局',
+    s.outcome || '（待补充）',
+    '',
+    '## 对照条件',
+    s.comparison || '（待补充）',
+    '',
+    '## 可能机制',
+    s.mechanism || '（待补充）',
+    '',
+    '## 研究意义',
+    s.significance || '（待补充）',
+    '',
+    '## 可行性',
+    s.feasibility || '（待补充）',
+    '',
+    '## 下一步',
+    s.next || '（待补充）',
+    '',
+    '## 研究缺口',
+    ...(Array.isArray(s.gaps) && s.gaps.length ? s.gaps.map((g) => `- ${g}`) : ['- 暂无']),
+    '',
+    '## 问题质量评分',
+    ...Object.keys(SCORE_LABELS)
+      .filter((k) => typeof scores[k] === 'number')
+      .map((k) => `- ${SCORE_LABELS[k]}：${Math.round(scores[k])}`),
+    '',
+    `> 由 ScholarFlow 生成 · ${new Date().toLocaleString('zh-CN')}`,
+  ].join('\n');
+};
 
 const buildTitle = (structured) => {
   const exposure = clip(structured.exposure || '', 16);
@@ -85,10 +143,13 @@ ideateRouter.post('/', async (req, res) => {
     stamp,
     stamp,
   );
+  const parsed = parseIdea(one('SELECT * FROM ideas WHERE id = ?', inserted.lastInsertRowid));
+  const savedPath = saveArtifact('ideate', '', `${parsed.title}.md`, ideaMarkdown(parsed));
   res.status(201).json({
-    idea: parseIdea(one('SELECT * FROM ideas WHERE id = ?', inserted.lastInsertRowid)),
+    idea: parsed,
     provider: result.provider,
     warning: result.warning,
+    savedPath,
   });
 });
 

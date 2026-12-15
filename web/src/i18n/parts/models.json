@@ -46,5 +46,7 @@
   "未单独指定的模块会自动使用默认模型。": "Modules without their own model fall back to the default.",
   "当前生效": "Currently active",
   "{label}：{model}": "{label}: {model}",
-  "本地规则引擎": "Local rule engine"
+  "本地规则引擎": "Local rule engine",
+  "数据绘图": "Data & Figures",
+  "科研绘图代码对话与样例复刻": "Plot code chat and sample replication"
 }

@@ -6,6 +6,23 @@ import { TMP_DIR } from '../db.js';
 
 const execFileAsync = promisify(execFile);
 
+let pythonCmd = null;
+
+async function resolvePython() {
+  if (pythonCmd) return pythonCmd;
+  const candidates = process.platform === 'win32' ? ['python', 'py', 'python3'] : ['python3', 'python'];
+  for (const cmd of candidates) {
+    try {
+      await execFileAsync(cmd, ['--version'], { timeout: 5000, windowsHide: true });
+      pythonCmd = cmd;
+      return cmd;
+    } catch {
+      /* try next candidate */
+    }
+  }
+  throw new Error('未检测到 Python 3。请先安装 Python 3（安装时勾选 Add Python to PATH），再重新运行绘图。');
+}
+
 const PREAMBLE = `import os
 os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib
@@ -32,16 +49,19 @@ export async function runPython(code, csvText) {
     let stderr = '';
     let ok = true;
     try {
-      const res = await execFileAsync('python3', ['main.py'], {
+      const python = await resolvePython();
+      const res = await execFileAsync(python, ['main.py'], {
         cwd: dir,
         timeout: 30000,
         maxBuffer: 4 * 1024 * 1024,
+        windowsHide: true,
         env: {
           ...process.env,
           MPLBACKEND: 'Agg',
           MPLCONFIGDIR: path.join(dir, '.mpl'),
           PYTHONIOENCODING: 'utf-8',
           HOME: dir,
+          USERPROFILE: dir,
         },
       });
       stdout = res.stdout;
@@ -62,6 +82,7 @@ export async function runPython(code, csvText) {
 }
 
 export function hasR() {
-  const paths = (process.env.PATH || '').split(':');
-  return paths.some((p) => p && fs.existsSync(path.join(p, 'Rscript')));
+  const paths = (process.env.PATH || '').split(path.delimiter);
+  const names = process.platform === 'win32' ? ['Rscript.exe', 'Rscript'] : ['Rscript'];
+  return paths.some((p) => p && names.some((name) => fs.existsSync(path.join(p, name))));
 }

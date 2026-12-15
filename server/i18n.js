@@ -30,6 +30,10 @@ const EN = {
   '数据行数超过 20000，建议先在本地抽样': 'More than 20,000 rows. Sample the data locally first.',
   '代码为空': 'Code is empty',
   '代码过长': 'Code is too long',
+  '当前服务器未安装 Rscript，无法执行 R 代码。代码已保存，可复制到本地 RStudio 运行；或切换为 Python 直接运行。':
+    'Rscript is not installed. The R code is saved — copy it to a local RStudio session, or switch to Python.',
+  '未检测到 Python 3。请先安装 Python 3（安装时勾选 Add Python to PATH），再重新运行绘图。':
+    'Python 3 was not found. Install Python 3 (tick "Add Python to PATH") and run the plot again.',
   '无法连接文献数据库，请检查网络后重试': 'Cannot reach the literature database. Check your network and retry.',
 
   // write
@@ -58,6 +62,14 @@ const EN = {
   '请先输入要翻译的文本': 'Enter text to translate',
   '大模型翻译需要先在「模型设置」中配置模型，并为论文写作选择模型':
     'LLM translation needs a configured model assigned to Academic Writing.',
+
+  // workspace
+  '工作目录必须是绝对路径': 'Workspace root must be an absolute path',
+  '尚未设置工作目录，请先在「工作目录」中选择文件夹':
+    'No workspace folder yet. Choose one under "Workspace folders" first.',
+  '未知模块': 'Unknown module',
+  '缺少文件名': 'Missing file name',
+  '文件内容为空或超过 5MB': 'File content is empty or larger than 5 MB',
 
   // ai status
   '分模块自定义模型': 'Per-module custom models',

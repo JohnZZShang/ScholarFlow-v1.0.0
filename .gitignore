@@ -11,3 +11,8 @@ __pycache__/
 *.pyc
 preview/
 .trae/
+desktop/node_modules/
+desktop/release/
+desktop/runtime/
+desktop/prod-deps/
+desktop/.runtime-download/

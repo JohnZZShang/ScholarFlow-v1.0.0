@@ -1,0 +1,100 @@
+{
+  "name": "scholarflow-desktop",
+  "productName": "ScholarFlow",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ScholarFlow 大学生学习与科研全流程平台（桌面版）",
+  "author": {
+    "name": "ScholarFlow"
+  },
+  "license": "MIT",
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:runtime": "node scripts/prepare.cjs",
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "dist:mac": "electron-builder --mac dmg zip --publish never",
+    "dist:mac:x64": "electron-builder --mac dmg zip --x64 --publish never",
+    "dist:mac:arm64": "electron-builder --mac dmg zip --arm64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.scholarflow.desktop",
+    "productName": "ScholarFlow",
+    "copyright": "Copyright © 2026 ScholarFlow",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "package.json"
+    ],
+    "asar": true,
+    "compression": "normal",
+    "extraResources": [
+      {
+        "from": "../server",
+        "to": "server",
+        "filter": [
+          "**/*",
+          "!**/*.db",
+          "!**/*.db-wal",
+          "!**/*.db-shm"
+        ]
+      },
+      {
+        "from": "../dist",
+        "to": "dist"
+      },
+      {
+        "from": "runtime",
+        "to": "runtime"
+      },
+      {
+        "from": "prod-deps/node_modules",
+        "to": "server/node_modules"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "ScholarFlow-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ScholarFlow",
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.education",
+      "identity": null,
+      "notarize": false,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "ScholarFlow-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "ScholarFlow ${version}"
+    }
+  }
+}

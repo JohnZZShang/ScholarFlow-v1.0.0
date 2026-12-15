@@ -10,6 +10,7 @@ export const MODULES = [
   { key: 'ideate', label: '想法点子', hint: '问题打磨与五维评分' },
   { key: 'design', label: '实验设计', hint: '方案审查与缺口诊断' },
   { key: 'write', label: '论文写作', hint: '写作风格诊断' },
+  { key: 'analyze', label: '数据绘图', hint: '科研绘图代码对话与样例复刻' },
 ];
 
 const SETTINGS_KEY = 'models';

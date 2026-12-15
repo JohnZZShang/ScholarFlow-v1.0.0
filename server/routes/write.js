@@ -6,8 +6,22 @@ import { prompts } from '../ai/prompts.js';
 import { mockStyleNarrative } from '../ai/mock.js';
 import { clip } from '../lib/text.js';
 import { listSkills, skillPrompt } from '../skills/index.js';
+import { saveArtifact } from '../lib/workspace.js';
 
 export const writeRouter = Router();
+
+const draftMarkdown = (draft) =>
+  [
+    `# ${draft.title}`,
+    '',
+    `- 领域：${draft.field || '未指定'}`,
+    `- 章节：${draft.section || '未指定'}`,
+    `- 更新时间：${draft.updated_at || draft.updatedAt || new Date().toISOString()}`,
+    '',
+    '---',
+    '',
+    draft.text || '（空白草稿）',
+  ].join('\n');
 
 writeRouter.get('/skills', (req, res) => {
   const model = resolveConfig('write');
@@ -34,6 +48,8 @@ writeRouter.post('/rewrite', async (req, res) => {
     return res.status(502).json({ error: `改写失败：${result.warning || '模型没有返回内容'}`, model: result.modelName });
   }
   const cleaned = result.text.replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/, '').trim();
+  const stamp = new Date().toLocaleString('zh-CN').replace(/[\\/:*?"<>|]/g, '-');
+  const savedPath = saveArtifact('write', 'rewrites', `${preset.name}-${stamp}.md`, cleaned);
   res.json({
     rewritten: cleaned,
     skill: { id: preset.id, name: preset.name, lang: preset.lang },
@@ -41,6 +57,7 @@ writeRouter.post('/rewrite', async (req, res) => {
     modelName: result.modelName,
     before: styleMetrics(source),
     after: styleMetrics(cleaned),
+    savedPath,
   });
 });
 
@@ -162,7 +179,8 @@ const templateHandler = (req, res) => {
     '',
     `> 由 ScholarFlow 基于 ${docs.length} 篇语料自动统计生成 · ${new Date().toLocaleString('zh-CN')}`,
   ].join('\n');
-  res.json({ template, field: field || '全部语料', profile });
+  const savedPath = saveArtifact('write', '', `${field || '全部语料'}-写作特征模板.md`, template);
+  res.json({ template, field: field || '全部语料', profile, savedPath });
 };
 
 writeRouter.get('/template', templateHandler);
@@ -200,7 +218,9 @@ writeRouter.post('/drafts', (req, res) => {
     stamp,
     stamp,
   );
-  res.status(201).json({ draft: one('SELECT * FROM drafts WHERE id = ?', inserted.lastInsertRowid) });
+  const draft = one('SELECT * FROM drafts WHERE id = ?', inserted.lastInsertRowid);
+  const savedPath = saveArtifact('write', '', `${draft.title}.md`, draftMarkdown(draft));
+  res.status(201).json({ draft, savedPath });
 });
 
 writeRouter.put('/drafts/:id', (req, res) => {
@@ -218,7 +238,9 @@ writeRouter.put('/drafts/:id', (req, res) => {
     now(),
     row.id,
   );
-  res.json({ draft: one('SELECT * FROM drafts WHERE id = ?', row.id) });
+  const updated = one('SELECT * FROM drafts WHERE id = ?', row.id);
+  const savedPath = saveArtifact('write', '', `${updated.title}.md`, draftMarkdown(updated));
+  res.json({ draft: updated, savedPath });
 });
 
 writeRouter.delete('/drafts/:id', (req, res) => {

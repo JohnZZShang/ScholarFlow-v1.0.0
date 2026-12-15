@@ -7,6 +7,7 @@ import Design from './pages/Design';
 import Analyze from './pages/Analyze';
 import Write from './pages/Write';
 import ModelsPanel from './components/ModelsPanel';
+import WorkspacePanel from './components/WorkspacePanel';
 import TranslateModal from './components/TranslateModal';
 import { useI18n } from './i18n';
 
@@ -64,17 +65,21 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [theme, setTheme] = useState(readTheme);
   const [modelsOpen, setModelsOpen] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [translateOpen, setTranslateOpen] = useState(false);
   const { lang, setLang, t } = useI18n();
 
   useEffect(() => {
     const openModels = () => setModelsOpen(true);
     const openTranslate = () => setTranslateOpen(true);
+    const openWorkspace = () => setWorkspaceOpen(true);
     window.addEventListener('scholarflow:models', openModels);
     window.addEventListener('scholarflow:translate', openTranslate);
+    window.addEventListener('scholarflow:workspace', openWorkspace);
     return () => {
       window.removeEventListener('scholarflow:models', openModels);
       window.removeEventListener('scholarflow:translate', openTranslate);
+      window.removeEventListener('scholarflow:workspace', openWorkspace);
     };
   }, []);
 
@@ -162,6 +167,12 @@ export default function App() {
               {t('模型设置')}
               <span className="settings-state" data-on={meta?.mode === 'llm'} />
             </button>
+            <button type="button" className="settings-btn" onClick={() => setWorkspaceOpen(true)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.2l1.8 2h8A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-9Z" />
+              </svg>
+              {t('工作目录')}
+            </button>
             <button type="button" className="settings-btn" onClick={() => setTranslateOpen(true)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
                 <path d="M4 5h9M8 3v2M6 5c.6 3.2 2.4 5.4 5 7M11 19l4.2-10 4.2 10M12.6 16h5.2" />
@@ -189,7 +200,7 @@ export default function App() {
               </div>
             </div>
             <div className="dim" style={{ fontSize: 10, letterSpacing: '0.04em' }}>
-              {t('数据保存在本机')} data/app.db
+              {t('数据保存在本机')}
             </div>
           </div>
         </aside>
@@ -206,6 +217,7 @@ export default function App() {
         </main>
       </div>
       <TranslateModal open={translateOpen} onClose={() => setTranslateOpen(false)} notify={notify} />
+      <WorkspacePanel open={workspaceOpen} onClose={() => setWorkspaceOpen(false)} notify={notify} />
       <ModelsPanel
         open={modelsOpen}
         onClose={() => setModelsOpen(false)}

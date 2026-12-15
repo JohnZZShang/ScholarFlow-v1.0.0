@@ -892,3 +892,79 @@ pre.log.err { color: var(--danger); }
   white-space: pre-wrap; word-break: break-word;
   max-height: 480px; overflow-y: auto;
 }
+
+/* ---------------- AI plotting assistant ---------------- */
+
+.chart-gallery {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 6px; max-height: 196px; overflow-y: auto; padding: 2px 4px 2px 0;
+}
+.chart-card {
+  text-align: left; padding: 8px 10px;
+  border: 1px solid var(--rule); border-radius: var(--r-sm);
+  background: var(--sheet); color: var(--ink-2);
+  font: inherit; font-size: 11.5px; line-height: 1.5; cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+.chart-card:hover { border-color: var(--rule-strong); background: var(--sheet-2); }
+.chart-card.active {
+  border-color: var(--blueprint); background: var(--blueprint-wash);
+  color: var(--blueprint-deep); font-weight: 600;
+}
+
+.ai-chat {
+  max-height: 250px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px; border: 1px solid var(--rule);
+  border-radius: var(--r-md); background: var(--sheet-2);
+}
+.chat-msg {
+  max-width: 92%; padding: 7px 10px; border-radius: 9px;
+  font-size: 12.5px; line-height: 1.75; white-space: pre-wrap; word-break: break-word;
+}
+.chat-msg.user {
+  align-self: flex-end; background: var(--blueprint-wash);
+  border: 1px solid color-mix(in srgb, var(--blueprint) 25%, transparent); color: var(--ink);
+}
+.chat-msg.assistant {
+  align-self: flex-start; background: var(--sheet);
+  border: 1px solid var(--rule); color: var(--ink-2);
+}
+
+.sample-preview {
+  display: block; max-width: 100%; max-height: 190px; object-fit: contain;
+  border: 1px solid var(--rule); border-radius: var(--r-md);
+  background: #fff; margin-bottom: 10px;
+}
+
+/* workspace folders */
+.ws-grid {
+  display: flex; flex-direction: column; gap: 8px; margin: 4px 0 6px;
+}
+.ws-row {
+  display: grid; grid-template-columns: 132px minmax(0, 1fr) auto;
+  gap: 10px; align-items: center;
+  padding: 9px 10px; border: 1px solid var(--rule); border-radius: var(--r-md);
+  background: var(--sheet-2);
+}
+.ws-module { min-width: 0; }
+.ws-name { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.ws-default { font-size: 10.5px; color: var(--dim); margin-top: 2px; }
+.ws-input { min-width: 0; }
+.ws-input .input { width: 100%; }
+.ws-path {
+  font-family: var(--mono, ui-monospace, monospace); font-size: 10.5px;
+  color: var(--dim); margin-top: 4px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.ws-actions { display: flex; gap: 2px; }
+.ws-data {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 10px; padding: 9px 10px; border: 1px dashed var(--rule);
+  border-radius: var(--r-md); font-size: 11px;
+}
+.ws-data .mono { font-size: 10.5px; color: var(--ink-2); word-break: break-all; }
+@media (max-width: 720px) {
+  .ws-row { grid-template-columns: 1fr; }
+  .ws-actions { justify-content: flex-end; }
+}

@@ -10,10 +10,12 @@ import { analyzeRouter } from './routes/analyze.js';
 import { writeRouter } from './routes/write.js';
 import { modelsRouter } from './routes/models.js';
 import { translateRouter } from './routes/translate.js';
+import { workspaceRouter } from './routes/workspace.js';
 import { langOf, translateError } from './i18n.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 5178);
+const HOST = process.env.HOST || undefined;
 const DIST = path.resolve(process.cwd(), 'dist');
 
 app.use(express.json({ limit: '30mb' }));
@@ -86,6 +88,7 @@ app.use('/api/analyze', analyzeRouter);
 app.use('/api/write', writeRouter);
 app.use('/api/models', modelsRouter);
 app.use('/api/translate', translateRouter);
+app.use('/api/workspace', workspaceRouter);
 
 if (fs.existsSync(DIST)) {
   app.use(express.static(DIST));
@@ -106,7 +109,7 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: err.message || '服务器内部错误' });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, HOST, () => {
   console.log(`ScholarFlow API 已启动：http://localhost:${PORT}`);
   console.log(`生成引擎：${aiStatus().provider}`);
 });

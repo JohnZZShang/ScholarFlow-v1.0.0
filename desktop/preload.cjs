@@ -1,0 +1,11 @@
+'use strict';
+
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('scholarflow', {
+  desktop: true,
+  platform: process.platform,
+  selectFolder: (options) => ipcRenderer.invoke('sf:select-folder', options || {}),
+  openPath: (target) => ipcRenderer.invoke('sf:open-path', target),
+  info: () => ipcRenderer.invoke('sf:info'),
+});

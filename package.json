@@ -10,7 +10,10 @@
     "build": "vite build",
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "serve": "npm run build && npm start",
-    "i18n:check": "node scripts/i18n-check.mjs"
+    "i18n:check": "node scripts/i18n-check.mjs",
+    "desktop:prepare": "npm --prefix desktop install --no-audit --no-fund && node desktop/scripts/prepare.cjs",
+    "desktop:win": "npm run build && npm run desktop:prepare && npm --prefix desktop run dist:win",
+    "desktop:mac": "npm run build && npm run desktop:prepare && npm --prefix desktop run dist:mac:arm64"
   },
   "dependencies": {
     "express": "^4.21.2",

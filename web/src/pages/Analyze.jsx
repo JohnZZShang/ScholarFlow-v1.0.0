@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api, fmtDate, readFileAsText } from '../api';
-import { Btn, Panel, Pill, Empty, Field, Loading, CopyBtn } from '../components/UI';
+import { Btn, Panel, Pill, Empty, Field, Loading, CopyBtn, Tabs } from '../components/UI';
 import { useNotify } from '../App';
 import { useI18n } from '../i18n';
 
@@ -19,6 +19,12 @@ export default function Analyze() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);
   const [runs, setRuns] = useState([]);
+  const [mode, setMode] = useState('templates');
+  const [ai, setAi] = useState(null);
+  const [chat, setChat] = useState([]);
+  const [chatInput, setChatInput] = useState('');
+  const [chatBusy, setChatBusy] = useState(false);
+  const [sample, setSample] = useState({ image: null, note: '', reply: '', busy: false });
 
   const loadDatasets = async (selectId) => {
     const data = await api('/analyze/datasets');
@@ -32,6 +38,7 @@ export default function Analyze() {
   useEffect(() => {
     loadDatasets().catch((e) => notify(e.message, 'error'));
     loadRuns();
+    api('/analyze/ai-status').then(setAi).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -93,6 +100,88 @@ export default function Analyze() {
       if (datasetId === id) setDatasetId(null);
       loadDatasets();
     } catch (e) {
+      notify(e.message, 'error');
+    }
+  };
+
+  const openModelSettings = () => window.dispatchEvent(new Event('scholarflow:models'));
+
+  const sendChat = async (preset) => {
+    const text = String(preset || chatInput || '').trim();
+    if (!text) return notify(t('先描述你想要的图或修改'), 'error');
+    if (!ai?.available) {
+      notify(t('绘图助手需要先在「模型设置」中为「数据绘图」选择模型'), 'error');
+      return;
+    }
+    const messages = [...chat, { role: 'user', content: text }];
+    setChat(messages);
+    setChatInput('');
+    setChatBusy(true);
+    try {
+      const data = await api('/analyze/chat', { method: 'POST', body: { messages, code, datasetId } });
+      setChat([...messages, { role: 'assistant', content: data.reply || t('已更新代码') }]);
+      if (data.code) {
+        setCode(data.code);
+        notify(t('已把新代码写入编辑器，运行看看'));
+      }
+    } catch (e) {
+      setChat([...messages, { role: 'assistant', content: e.message }]);
+      notify(e.message, 'error');
+    } finally {
+      setChatBusy(false);
+    }
+  };
+
+  const askFix = () => {
+    setMode('chat');
+    sendChat(`${t('运行报错，请修复代码：')}\n${String(result?.stderr || '').slice(0, 1200)}`);
+  };
+
+  const readSample = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const max = 1280;
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+          resolve(dataUrl.slice(dataUrl.indexOf(',') + 1));
+        };
+        img.onerror = reject;
+        img.src = String(reader.result || '');
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+  const replicate = async () => {
+    if (!sample.image) return notify(t('请先上传样例图'), 'error');
+    if (!ai?.available) {
+      notify(t('样例复刻需要先在「模型设置」中为「数据绘图」选择模型'), 'error');
+      return;
+    }
+    setSample((prev) => ({ ...prev, busy: true, reply: '' }));
+    try {
+      const data = await api('/analyze/replicate', {
+        method: 'POST',
+        body: { imageBase64: sample.image, note: sample.note, datasetId },
+      });
+      setSample((prev) => ({ ...prev, busy: false, reply: data.reply || '' }));
+      if (data.code) {
+        setCode(data.code);
+        setMode('templates');
+        notify(t('已按样例生成代码，运行看看'));
+      }
+    } catch (e) {
+      setSample((prev) => ({ ...prev, busy: false, reply: e.message }));
       notify(e.message, 'error');
     }
   };
@@ -220,18 +309,100 @@ export default function Analyze() {
               </div>
             )}
 
-            <div className="row" style={{ marginBottom: 12 }}>
-              {templates.map((tpl) => (
-                <button key={tpl.id} type="button" className={`pill ${templateId === tpl.id ? 'accent' : ''}`}
-                  style={{ cursor: 'pointer', padding: '5px 11px' }} onClick={() => applyTemplate(tpl)}>
-                  {t(tpl.name)}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              tabs={[
+                { id: 'templates', label: t('模板绘图') },
+                { id: 'chat', label: t('对话改图') },
+                { id: 'replicate', label: t('样例复刻') },
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
 
-            <div className="small dim" style={{ marginBottom: 6 }}>
-              {templates.find((tpl) => tpl.id === templateId)?.desc}
-            </div>
+            {ai && !ai.available && mode !== 'templates' && (
+              <div className="panel tight" style={{ borderColor: 'color-mix(in srgb, var(--warn) 35%, transparent)', background: 'color-mix(in srgb, var(--warn) 7%, transparent)', marginBottom: 12 }}>
+                <div className="small" style={{ color: 'var(--warn)', lineHeight: 1.7 }}>
+                  {t('绘图助手需要模型：请先在「模型设置」中为「数据绘图」选择模型。')}
+                </div>
+                <Btn size="sm" className="mt-8" onClick={openModelSettings}>{t('打开模型设置')}</Btn>
+              </div>
+            )}
+
+            {mode === 'templates' && (
+              <div style={{ marginBottom: 12 }}>
+                <div className="chart-gallery">
+                  {templates.map((tpl) => (
+                    <button key={tpl.id} type="button"
+                      className={`chart-card ${templateId === tpl.id ? 'active' : ''}`}
+                      onClick={() => applyTemplate(tpl)} title={t(tpl.desc)}>
+                      {t(tpl.name)}
+                    </button>
+                  ))}
+                </div>
+                <div className="small dim" style={{ marginTop: 8 }}>
+                  {t(templates.find((tpl) => tpl.id === templateId)?.desc || '')}
+                </div>
+              </div>
+            )}
+
+            {mode === 'chat' && (
+              <div style={{ marginBottom: 12 }}>
+                <div className="ai-chat">
+                  {chat.length === 0 && (
+                    <div className="dim small">
+                      {t('直接描述你想要的图，或让模型修改现有代码。例如：“把配色改成蓝色系，并加上误差棒”。')}
+                    </div>
+                  )}
+                  {chat.map((m, i) => (
+                    <div key={i} className={`chat-msg ${m.role}`}>{m.content}</div>
+                  ))}
+                  {chatBusy && <div className="dim small">{t('模型正在读代码并改写…')}</div>}
+                </div>
+                <div className="row" style={{ marginTop: 8 }}>
+                  <input type="text" value={chatInput} placeholder={t('说说你想怎么改这张图')}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && !chatBusy && sendChat()} />
+                  <Btn variant="primary" size="sm" loading={chatBusy} onClick={() => sendChat()}>{t('发送')}</Btn>
+                </div>
+                <div className="row mt-8">
+                  {[t('优化配色和字体'), t('改成箱线图'), t('添加显著性标注'), t('让图和组别对应更清楚')].map((q) => (
+                    <button key={q} type="button" className="pill" style={{ cursor: 'pointer' }} onClick={() => sendChat(q)}>
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {mode === 'replicate' && (
+              <div style={{ marginBottom: 12 }}>
+                <label className="upload-zone" style={{ display: 'block', marginBottom: 10 }}>
+                  {t('上传一张样例图，模型会按它的风格与图形结构复刻')}
+                  <input type="file" accept="image/*" style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const b64 = await readSample(file);
+                        setSample((prev) => ({ ...prev, image: b64, reply: '' }));
+                      } catch {
+                        notify(t('读取图片失败'), 'error');
+                      }
+                    }} />
+                </label>
+                {sample.image && (
+                  <img className="sample-preview" src={`data:image/jpeg;base64,${sample.image}`} alt={t('样例图')} />
+                )}
+                <Field label={t('补充要求（可选）')} hint={t('例如：只保留两条曲线，图例放右上角')}>
+                  <input type="text" value={sample.note} placeholder={t('想强调或舍弃的部分')}
+                    onChange={(e) => setSample((prev) => ({ ...prev, note: e.target.value }))} />
+                </Field>
+                <Btn variant="primary" size="sm" loading={sample.busy} onClick={replicate} disabled={!sample.image}>
+                  {t('复刻这张图')}
+                </Btn>
+                {sample.reply && <div className="quote mt-12">{sample.reply}</div>}
+              </div>
+            )}
 
             <textarea className="editor" value={code} spellCheck={false} onChange={(e) => setCode(e.target.value)} />
 
@@ -261,6 +432,11 @@ export default function Analyze() {
                 {result.image && <img className="output-img" src={result.image} alt={t('生成的图表')} />}
                 {result.stdout && <pre className="log mt-12">{result.stdout}</pre>}
                 {result.stderr && <pre className="log err mt-8">{result.stderr}</pre>}
+                {!result.ok && (
+                  <Btn size="sm" variant="teal" className="mt-8" onClick={askFix}>
+                    {t('让 AI 修复这段报错')}
+                  </Btn>
+                )}
               </div>
             )}
           </Panel>

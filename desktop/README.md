@@ -1,0 +1,81 @@
+# ScholarFlow 桌面版（Windows / macOS）
+
+桌面版把「前端 + 本地 API + SQLite 数据库 + Node 运行时」打包成一个可安装的应用：
+双击即用，不需要自己装 Node.js，数据与生成的文件全部留在本机。
+
+## 一、下载安装包
+
+安装包由 GitHub Actions 构建（当前环境是 Linux，无法直接产出 Windows/macOS 安装包）：
+
+1. 打开仓库的 **Actions** 页面，选择 **Desktop installers**。
+2. 点击 **Run workflow**（或推送一个 `v*` 标签），等待三个任务完成。
+3. 在对应任务的 **Artifacts** 中下载：
+   - `ScholarFlow-windows-x64` → `ScholarFlow-Setup-1.0.0-x64.exe`
+   - `ScholarFlow-macos-arm64` → Apple 芯片（M1/M2/M3/M4）的 `ScholarFlow-1.0.0-arm64.dmg`
+   - `ScholarFlow-macos-x64` → Intel 芯片的 `ScholarFlow-1.0.0-x64.dmg`
+
+### Windows
+
+- 双击 `ScholarFlow-Setup-1.0.0-x64.exe`。
+- 安装向导里可以**自由选择安装目录**（默认在 `%LOCALAPPDATA%\Programs\ScholarFlow`）。
+- 若出现「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」（安装包未做商业代码签名）。
+- 安装完成后从桌面快捷方式或开始菜单启动。
+- 卸载：设置 → 应用 → ScholarFlow。卸载默认保留本机数据。
+
+### macOS
+
+- Apple 芯片下载 `arm64` 版，Intel 芯片下载 `x64` 版。
+- 打开 `.dmg`，把 **ScholarFlow** 拖进「应用程序」（也可以拖到任意目录，例如用户目录下的 `Applications`）。
+- 首次打开若提示「无法验证开发者」，在 **系统设置 → 隐私与安全性** 里点「仍要打开」；
+  或在终端执行一次：`xattr -dr com.apple.quarantine /Applications/ScholarFlow.app`。
+- 也可以下载 `.zip` 解压后直接双击 `ScholarFlow.app`。
+
+## 二、指定任务文件夹
+
+应用内左下角点击 **工作目录**：
+
+1. 选择「根目录」，例如 `D:\ScholarFlow` 或 `/Users/你的名字/ScholarFlow`。
+2. 五个模块可以各自指定文件夹；留空时使用默认子目录：
+
+   | 模块 | 默认子目录 | 自动写出的文件 |
+   | --- | --- | --- |
+   | 课程学习 | `materials` | 导入的原文 `<标题>.md`、摘要/费曼/第一性原理 `<标题>-<类型>.md` |
+   | 想法点子 | `ideas` | 结构化研究问题 `<标题>.md` |
+   | 实验设计 | `protocols` | 实验方案 `<标题>.md` |
+   | 数据展示 | `figures` | 数据集 `<名称>.csv`、绘图代码 `<名称>-run-<id>.py`、成图 `.png` |
+   | 论文写作 | `writing` | 草稿 `<标题>.md`、写作特征模板、`rewrites/` 下的改写结果 |
+
+3. 每一行都可以用「选择」调起系统文件夹选择器，也可以用「打开」在访达/资源管理器里查看。
+4. 保存时会自动创建不存在的文件夹；路径不合法会给出提示。
+5. 留空并保存等于关闭自动写文件，所有内容仍保存在应用自己的数据库里。
+
+## 三、数据存在哪里
+
+- 应用数据（SQLite 数据库、绘图运行缓存、`server.log`）：
+  - Windows：`%APPDATA%\ScholarFlow`
+  - macOS：`~/Library/Application Support/ScholarFlow`
+- 菜单 **帮助 → 打开数据目录** 可直接打开该文件夹。
+- 卸载不会删除这个目录；如需彻底清理，手动删除即可。
+- 模型 API Key 只保存在本机数据库，不会上传到任何服务器。
+
+## 四、自行构建
+
+```bash
+npm ci
+npm run build                 # 生成 dist/
+cd desktop
+npm install                   # Electron 与 electron-builder
+npm run prepare:runtime       # 下载内置 Node 24 运行时 + 安装 express
+npm run dist:win              # Windows NSIS 安装包（可选安装目录）
+npm run dist:mac:arm64        # Apple 芯片 dmg + zip
+npm run dist:mac:x64          # Intel 芯片 dmg + zip
+```
+
+产物在 `desktop/release/`。
+
+说明：
+
+- 应用内置一份独立的 Node 24 运行时，因为数据库使用 `node:sqlite`，不依赖用户电脑上的 Node。
+- 「数据展示」模块执行 Python 绘图代码时，仍需要本机安装 Python 3（pandas / numpy / matplotlib / seaborn），
+  首次运行会在界面提示缺失的库；纯浏览、写作、方案设计等功能不需要 Python。
+- macOS 包未签名、未公证，所以首次打开需要上面提到的 Gatekeeper 放行步骤。

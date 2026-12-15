@@ -4,6 +4,8 @@ import { Router } from 'express';
 import { all, one, run, now, json, RUNS_DIR } from '../db.js';
 import { parseCsv, inferColumns, buildTemplates, suggestChart } from '../lib/templates.js';
 import { runPython, hasR } from '../lib/python.js';
+import { callChat, resolveConfig } from '../ai/provider.js';
+import { saveArtifact } from '../lib/workspace.js';
 
 export const analyzeRouter = Router();
 
@@ -36,16 +38,19 @@ analyzeRouter.post('/datasets', (req, res) => {
     return res.status(400).json({ error: err.message });
   }
   if (parsed.rows.length > 20000) return res.status(400).json({ error: '数据行数超过 20000，建议先在本地抽样' });
+  const datasetName = (name || '').trim() || '未命名数据集';
   const inserted = run(
     'INSERT INTO datasets (name, csv, rows, columns, created_at) VALUES (?, ?, ?, ?, ?)',
-    (name || '').trim() || '未命名数据集',
+    datasetName,
     csv,
     parsed.rows.length,
     JSON.stringify(parsed.header),
     now(),
   );
+  const savedPath = saveArtifact('analyze', '', `${datasetName}.csv`, csv);
   res.status(201).json({
-    dataset: { id: Number(inserted.lastInsertRowid), name, rows: parsed.rows.length, columns: parsed.header },
+    dataset: { id: Number(inserted.lastInsertRowid), name: datasetName, rows: parsed.rows.length, columns: parsed.header },
+    savedPath,
   });
 });
 
@@ -133,6 +138,11 @@ analyzeRouter.post('/run', async (req, res, next) => {
       fs.writeFileSync(path.join(RUNS_DIR, imageName), Buffer.from(result.image, 'base64'));
       run('UPDATE runs SET image = ? WHERE id = ?', imageName, runId);
     }
+    const baseName = dataset?.name ? `${dataset.name}-run-${runId}` : `run-${runId}`;
+    const savedCodePath = saveArtifact('analyze', '', `${baseName}.${lang === 'r' ? 'R' : 'py'}`, code);
+    const savedImagePath = result.image
+      ? saveArtifact('analyze', '', `${baseName}.png`, Buffer.from(result.image, 'base64'))
+      : null;
     res.json({
       run: {
         id: runId,
@@ -143,6 +153,7 @@ analyzeRouter.post('/run', async (req, res, next) => {
         lang,
         image: imageName ? `data:image/png;base64,${result.image}` : null,
       },
+      savedPaths: [savedCodePath, savedImagePath].filter(Boolean),
     });
   } catch (err) {
     next(err);
@@ -171,4 +182,165 @@ analyzeRouter.delete('/runs/:id', (req, res) => {
   if (row?.image) fs.rmSync(path.join(RUNS_DIR, row.image), { force: true });
   run('DELETE FROM runs WHERE id = ?', Number(req.params.id));
   res.json({ ok: true });
+});
+
+/* ------------------------------------------------------------------
+   AI plotting assistant: chat-to-code and sample-figure replication
+   ------------------------------------------------------------------ */
+
+const PLOT_SYSTEM = `你是 ScholarFlow 的科研绘图助手，服务对象是本科生与低年级研究生。
+运行环境固定为：Python 3，已安装 pandas、numpy、matplotlib、seaborn、scipy；当前工作目录有一个 data.csv。
+平台会在代码执行后自动保存当前 figure，因此代码里不要调用 plt.show() 或 plt.savefig()。
+硬性要求：
+1. 只使用上述库，禁止联网、读取 data.csv 之外的文件、安装依赖。
+2. 轴标签、图例、标题使用英文（服务器没有中文字体）。
+3. 代码必须完整、可直接运行，包含必要的 import、取数、绘图与样式设置。
+4. 不得修改 data.csv，不得编造列名；列名必须来自给定的数据结构。
+5. 输出严格 JSON：{"reply": "给用户的中文说明（2-4 句，说明改了什么、为什么）", "code": "完整 Python 代码"}，不要输出 Markdown 代码块。`;
+
+function datasetContext(datasetId) {
+  if (!datasetId) return null;
+  const row = one('SELECT * FROM datasets WHERE id = ?', Number(datasetId));
+  if (!row) return null;
+  const parsed = parseCsv(row.csv);
+  const types = inferColumns(parsed.header, parsed.rows);
+  return {
+    name: row.name,
+    rows: row.rows,
+    columns: parsed.header,
+    numeric: types.numeric,
+    categorical: types.categorical,
+    preview: parsed.rows.slice(0, 5),
+  };
+}
+
+function parseModelJson(content) {
+  const text = String(content || '').trim();
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const raw = fenced ? fenced[1] : text;
+  try {
+    const data = JSON.parse(raw);
+    return { reply: String(data.reply || '').trim(), code: String(data.code || '').trim() };
+  } catch {
+    return null;
+  }
+}
+
+function guardCode(code) {
+  const value = String(code || '');
+  if (!value.trim()) return '模型没有返回代码';
+  if (value.length > 40000) return '返回的代码过长（超过 40000 字符）';
+  if (/import\s+(requests|socket|subprocess|os\.system)|urllib|shutil\.rmtree|open\(['"]\/(?!tmp)/i.test(value)) {
+    return '生成的代码包含被禁止的操作（网络、系统命令或越界文件访问）';
+  }
+  return null;
+}
+
+analyzeRouter.get('/ai-status', (req, res) => {
+  const config = resolveConfig('analyze');
+  res.json({
+    available: Boolean(config),
+    name: config?.name || null,
+    model: config?.model || null,
+    vision: Boolean(config),
+  });
+});
+
+analyzeRouter.post('/chat', async (req, res) => {
+  const messages = Array.isArray(req.body?.messages) ? req.body.messages : [];
+  const userMessages = messages
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+    .slice(-10)
+    .map((m) => `${m.role === 'user' ? '用户' : '助手'}：${m.content.slice(0, 2000)}`)
+    .join('\n');
+  const code = String(req.body?.code || '').slice(0, 20000);
+  if (!userMessages.trim()) return res.status(400).json({ error: '请先描述你想要的图或修改' });
+  const config = resolveConfig('analyze');
+  if (!config) {
+    return res.status(409).json({ error: '绘图助手需要模型：请在「模型设置」中配置模型，并为「数据绘图」选择模型' });
+  }
+  const context = datasetContext(req.body?.datasetId);
+  if (!context) return res.status(400).json({ error: '请先选择一个数据集' });
+
+  const user = [
+    '数据集信息：',
+    JSON.stringify(context),
+    '',
+    '当前代码：',
+    code || '（编辑器为空，请从零生成）',
+    '',
+    '对话记录：',
+    userMessages,
+    '',
+    '请根据最后一条用户需求修改或生成代码。',
+  ].join('\n');
+
+  try {
+    const content = await callChat({
+      baseUrl: config.baseUrl,
+      apiKey: config.apiKey,
+      model: config.model,
+      temperature: 0.2,
+      timeout: 120000,
+      messages: [
+        { role: 'system', content: PLOT_SYSTEM },
+        { role: 'user', content: user },
+      ],
+    });
+    const parsed = parseModelJson(content);
+    if (!parsed) return res.status(502).json({ error: '模型返回的内容不是合法 JSON，请重试' });
+    const problem = guardCode(parsed.code);
+    if (problem) return res.status(502).json({ error: problem });
+    res.json({ ...parsed, modelName: config.name });
+  } catch (err) {
+    res.status(502).json({ error: `绘图助手调用失败：${err.message}` });
+  }
+});
+
+analyzeRouter.post('/replicate', async (req, res) => {
+  const imageBase64 = String(req.body?.imageBase64 || '');
+  const note = String(req.body?.note || '').slice(0, 500);
+  if (!imageBase64) return res.status(400).json({ error: '请先上传样例图' });
+  if (imageBase64.length > 8 * 1024 * 1024) return res.status(413).json({ error: '图片过大，请压缩到 8MB 以内' });
+  const config = resolveConfig('analyze');
+  if (!config) {
+    return res.status(409).json({ error: '样例复刻需要模型：请在「模型设置」中配置模型，并为「数据绘图」选择模型' });
+  }
+  const context = datasetContext(req.body?.datasetId);
+  if (!context) return res.status(400).json({ error: '请先选择一个数据集' });
+
+  const instruction = [
+    '请复刻用户上传的样例图：图表类型、布局、配色、坐标轴与标注风格。',
+    '使用当前数据集可用的列；如果样例需要的列不存在，选择最接近的列并在 reply 中说明。',
+    `数据集信息：${JSON.stringify(context)}`,
+    note ? `用户补充要求：${note}` : '',
+    '只输出 JSON，包含 reply 与 code。',
+  ].filter(Boolean).join('\n');
+
+  try {
+    const content = await callChat({
+      baseUrl: config.baseUrl,
+      apiKey: config.apiKey,
+      model: config.model,
+      temperature: 0.2,
+      timeout: 120000,
+      messages: [
+        { role: 'system', content: PLOT_SYSTEM },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: instruction },
+            { type: 'image_url', image_url: { url: `data:image/png;base64,${imageBase64}` } },
+          ],
+        },
+      ],
+    });
+    const parsed = parseModelJson(content);
+    if (!parsed) return res.status(502).json({ error: '模型返回的内容不是合法 JSON，请重试' });
+    const problem = guardCode(parsed.code);
+    if (problem) return res.status(502).json({ error: problem });
+    res.json({ ...parsed, modelName: config.name });
+  } catch (err) {
+    res.status(502).json({ error: `样例复刻失败：${err.message}` });
+  }
 });

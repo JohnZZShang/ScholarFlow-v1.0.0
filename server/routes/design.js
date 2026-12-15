@@ -6,6 +6,7 @@ import { coachProtocol } from '../ai/mock.js';
 import { searchLiterature } from '../lib/literature.js';
 import { powerAnalysis } from '../lib/stats.js';
 import { clip } from '../lib/text.js';
+import { saveArtifact } from '../lib/workspace.js';
 
 export const designRouter = Router();
 
@@ -27,6 +28,41 @@ const parseProtocol = (row) => ({
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
+
+const protocolMarkdown = (title, c) =>
+  [
+    `# ${title}`,
+    '',
+    '## 0. 研究背景',
+    c.background || '（待填写）',
+    '',
+    '## 1. 研究假设',
+    c.hypothesis || '（待填写）',
+    '',
+    '## 2. 变量与操作化',
+    `- 自变量：${c.variables?.iv || '（待填写）'}`,
+    `- 因变量：${c.variables?.dv || '（待填写）'}`,
+    `- 控制变量：${c.variables?.controls || '（待填写）'}`,
+    `- 操作化定义：${c.variables?.operationalization || '（待填写）'}`,
+    '',
+    '## 3. 研究设计',
+    `- 设计类型：${c.design?.type || '（待填写）'}`,
+    `- 参与者与样本量：${c.design?.participants || '（待填写）'}`,
+    `- 实验程序：${c.design?.procedure || '（待填写）'}`,
+    `- 统计分析：${c.design?.analysis || '（待填写）'}`,
+    `- 伦理审查：${c.design?.ethics || '（待填写）'}`,
+    '',
+    '## 4. 材料与工具',
+    c.materials || '（待填写）',
+    '',
+    '## 5. 风险与应对',
+    c.risks || '（待填写）',
+    '',
+    '## 6. 时间线',
+    c.timeline || '（待填写）',
+    '',
+    `> 由 ScholarFlow 导出 · ${new Date().toLocaleString('zh-CN')}`,
+  ].join('\n');
 
 designRouter.get('/protocols', (req, res) => {
   const rows = all('SELECT * FROM protocols ORDER BY id DESC').map((row) => {
@@ -80,7 +116,14 @@ designRouter.put('/protocols/:id', (req, res) => {
     now(),
     row.id,
   );
-  res.json({ protocol: parseProtocol(one('SELECT * FROM protocols WHERE id = ?', row.id)) });
+  const updated = one('SELECT * FROM protocols WHERE id = ?', row.id);
+  const savedPath = saveArtifact(
+    'design',
+    '',
+    `${updated.title}.md`,
+    protocolMarkdown(updated.title, json(updated.content, emptyContent())),
+  );
+  res.json({ protocol: parseProtocol(updated), savedPath });
 });
 
 designRouter.delete('/protocols/:id', (req, res) => {
@@ -100,40 +143,9 @@ designRouter.get('/protocols/:id/export', (req, res) => {
   const row = one('SELECT * FROM protocols WHERE id = ?', Number(req.params.id));
   if (!row) return res.status(404).json({ error: '方案不存在' });
   const c = json(row.content, emptyContent());
-  const md = [
-    `# ${row.title}`,
-    '',
-    '## 0. 研究背景',
-    c.background || '（待填写）',
-    '',
-    '## 1. 研究假设',
-    c.hypothesis || '（待填写）',
-    '',
-    '## 2. 变量与操作化',
-    `- 自变量：${c.variables?.iv || '（待填写）'}`,
-    `- 因变量：${c.variables?.dv || '（待填写）'}`,
-    `- 控制变量：${c.variables?.controls || '（待填写）'}`,
-    `- 操作化定义：${c.variables?.operationalization || '（待填写）'}`,
-    '',
-    '## 3. 研究设计',
-    `- 设计类型：${c.design?.type || '（待填写）'}`,
-    `- 参与者与样本量：${c.design?.participants || '（待填写）'}`,
-    `- 实验程序：${c.design?.procedure || '（待填写）'}`,
-    `- 统计分析：${c.design?.analysis || '（待填写）'}`,
-    `- 伦理审查：${c.design?.ethics || '（待填写）'}`,
-    '',
-    '## 4. 材料与工具',
-    c.materials || '（待填写）',
-    '',
-    '## 5. 风险与应对',
-    c.risks || '（待填写）',
-    '',
-    '## 6. 时间线',
-    c.timeline || '（待填写）',
-    '',
-    `> 由 ScholarFlow 导出 · ${new Date().toLocaleString('zh-CN')}`,
-  ].join('\n');
-  res.json({ markdown: md, filename: `${row.title.replace(/[\\/:*?"<>|]/g, '_')}.md` });
+  const md = protocolMarkdown(row.title, c);
+  const savedPath = saveArtifact('design', '', `${row.title}.md`, md);
+  res.json({ markdown: md, filename: `${row.title.replace(/[\\/:*?"<>|]/g, '_')}.md`, savedPath });
 });
 
 designRouter.post('/literature', async (req, res, next) => {

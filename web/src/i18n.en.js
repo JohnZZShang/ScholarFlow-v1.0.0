@@ -192,4 +192,34 @@ export const EN = {
   '用同领域多篇论文提炼写作指纹，生成模板，再把草稿逐项对照。':
     "Extract a writing fingerprint from papers in your field, build a template, then check your draft against it.",
   特征雷达图: 'Feature radar chart',
+
+  // workspace folders
+  '工作目录': 'Workspace folders',
+  '设置一个本机根目录后，各模块生成的原始材料、方案、图表与草稿会自动写入对应文件夹；留空则只保存在应用数据库。':
+    'Set a local root folder and each module writes its materials, protocols, figures, and drafts into the matching folder; leave it empty to keep everything in the app database.',
+  '根目录': 'Root folder',
+  '例如 D:\\ScholarFlow 或 /Users/你的名字/ScholarFlow；必须是不存在的文件夹也可以，保存时自动创建。':
+    'e.g. D:\\ScholarFlow or /Users/yourname/ScholarFlow. Missing folders are created automatically when you save.',
+  '选择': 'Choose',
+  '选择文件夹': 'Choose folder',
+  '默认子目录：{folder}': 'Default subfolder: {folder}',
+  '未启用：仅保存在数据库': 'Not enabled: stored in the app database only',
+  '打开': 'Open',
+  '打开失败': 'Failed to open',
+  '保存设置': 'Save settings',
+  '清空路径': 'Clear paths',
+  '工作目录已保存': 'Workspace saved',
+  '已清空工作目录设置': 'Workspace settings cleared',
+  '清空工作目录设置？已保存到磁盘的文件不会被删除。':
+    'Clear workspace settings? Files already saved to disk will not be deleted.',
+  '桌面版': 'Desktop app',
+  '浏览器版': 'Browser mode',
+  '文件直接写入本机磁盘': 'Files are written directly to local disk',
+  '需桌面版才能弹出系统选择器': 'System picker requires the desktop app',
+  '浏览器中无法调用系统文件夹选择器，请直接粘贴绝对路径':
+    'The browser cannot open the system folder picker; paste an absolute path instead.',
+  '浏览器中无法打开本地文件夹，请手动前往该路径':
+    'The browser cannot open local folders; navigate to the path manually.',
+  '应用数据（数据库与运行缓存）': 'App data (database and run cache)',
+  '读取中…': 'Loading…',
 };

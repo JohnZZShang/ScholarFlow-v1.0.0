@@ -5,8 +5,36 @@ import { extractTerms, coverage, splitSentences, clip } from '../lib/text.js';
 import { aiJSON } from '../ai/provider.js';
 import { prompts } from '../ai/prompts.js';
 import { mockSummary, mockFeynman, mockFirstPrinciples, mockCards, mockQuiz } from '../ai/mock.js';
+import { saveArtifact } from '../lib/workspace.js';
 
 export const learnRouter = Router();
+
+const MODE_LABELS = { summary: '结构化摘要', feynman: '费曼讲解', first: '第一性原理', cards: '记忆卡片', quiz: '自测题' };
+
+const sourceMarkdown = (source) =>
+  [
+    `# ${source.title}`,
+    '',
+    `- 类型：${source.kind}`,
+    `- 来源：${source.origin}`,
+    `- 导入时间：${source.created_at}`,
+    `- 字数：${source.content.length}`,
+    '',
+    '---',
+    '',
+    source.content,
+  ].join('\n');
+
+const artifactMarkdown = (source, mode, data) =>
+  [
+    `# ${source.title} · ${MODE_LABELS[mode] || mode}`,
+    '',
+    `> 由 ScholarFlow 生成 · ${new Date().toLocaleString('zh-CN')}`,
+    '',
+    '```json',
+    JSON.stringify(data, null, 2),
+    '```',
+  ].join('\n');
 
 const loadSource = (id) => one('SELECT * FROM learn_sources WHERE id = ?', Number(id));
 
@@ -69,7 +97,8 @@ learnRouter.post('/sources', async (req, res, next) => {
       now(),
     );
     const source = loadSource(res2.lastInsertRowid);
-    res.status(201).json({ source });
+    const savedPath = saveArtifact('learn', '', `${source.title}.md`, sourceMarkdown(source));
+    res.status(201).json({ source, savedPath });
   } catch (err) {
     next(err);
   }
@@ -146,7 +175,20 @@ learnRouter.post('/sources/:id/analyze', async (req, res, next) => {
       result.provider,
       now(),
     );
-    res.json({ mode, data: result.data, provider: result.provider, warning: result.warning, cards: createdCards });
+    const savedPath = saveArtifact(
+      'learn',
+      '',
+      `${source.title}-${MODE_LABELS[mode] || mode}.md`,
+      artifactMarkdown(source, mode, result.data),
+    );
+    res.json({
+      mode,
+      data: result.data,
+      provider: result.provider,
+      warning: result.warning,
+      cards: createdCards,
+      savedPath,
+    });
   } catch (err) {
     next(err);
   }

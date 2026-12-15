@@ -4,7 +4,9 @@ import path from 'node:path';
 import { seedIfEmpty } from './seed.js';
 
 const ROOT = path.resolve(process.cwd());
-export const DATA_DIR = path.join(ROOT, 'data');
+export const DATA_DIR = process.env.SCHOLARFLOW_DATA_DIR
+  ? path.resolve(process.env.SCHOLARFLOW_DATA_DIR)
+  : path.join(ROOT, 'data');
 export const RUNS_DIR = path.join(DATA_DIR, 'runs');
 export const TMP_DIR = path.join(DATA_DIR, 'tmp');
 for (const dir of [DATA_DIR, RUNS_DIR, TMP_DIR]) fs.mkdirSync(dir, { recursive: true });

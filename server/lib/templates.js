@@ -200,6 +200,160 @@ ax.grid(axis="x", alpha=0.3)
 `,
       rCode: '',
     },
+    {
+      id: 'groupbar',
+      name: '分组柱状图（双分类）',
+      desc: '两个分类变量交叉比较均值，适合组间×条件的交互展示。',
+      code: `${head}cat2 = ${JSON.stringify(categorical[1] || cat1)}
+pivot = df.groupby(["${cat1}", cat2])["${num1}"].mean().unstack()
+fig, ax = plt.subplots(figsize=(6.6, 4))
+pivot.plot(kind="bar", ax=ax, color=["#2F6FEB", "#34D6C0", "#F5B861"])
+ax.set_xlabel("${cat1}")
+ax.set_ylabel("Mean ${num1}")
+ax.set_title("Mean ${num1} by ${cat1} and " + cat2)
+ax.legend(title=cat2, frameon=False)
+`,
+      rCode: '',
+    },
+    {
+      id: 'stacked',
+      name: '堆叠柱状图（构成）',
+      desc: '展示每个类别内部的组成比例，适合计数或占比。',
+      code: `${head}cat2 = ${JSON.stringify(categorical[1] || cat1)}
+counts = df.groupby(["${cat1}", cat2]).size().unstack(fill_value=0)
+fig, ax = plt.subplots(figsize=(6.4, 4))
+counts.plot(kind="bar", stacked=True, ax=ax, color=["#2F6FEB", "#34D6C0", "#F5B861", "#F07178"])
+ax.set_xlabel("${cat1}")
+ax.set_ylabel("Count")
+ax.set_title("Composition of " + cat2 + " within ${cat1}")
+ax.legend(title=cat2, frameon=False)
+`,
+      rCode: '',
+    },
+    {
+      id: 'lineci',
+      name: '折线图 + 95% 置信带',
+      desc: '按组展示均值趋势，阴影为 bootstrap 置信区间。',
+      code: `${head}fig, ax = plt.subplots(figsize=(6.6, 4))
+sns.lineplot(data=df, x="${num1}", y="${num2}", hue="${cat1}", errorbar=("ci", 95), ax=ax)
+ax.set_xlabel("${num1}")
+ax.set_ylabel("${num2}")
+ax.set_title("${num2} vs ${num1} with 95% CI")
+`,
+      rCode: '',
+    },
+    {
+      id: 'area',
+      name: '面积图（累计趋势）',
+      desc: '强调随时间或序号的累积变化，比折线更有体积感。',
+      code: `${head}x = df["${num1}"]
+y = df["${num2}"]
+fig, ax = plt.subplots(figsize=(6.6, 4))
+ax.fill_between(x, y, color="#2F6FEB", alpha=0.25)
+ax.plot(x, y, color="#2F6FEB", lw=2)
+ax.set_xlabel("${num1}")
+ax.set_ylabel("${num2}")
+ax.set_title("${num2} across ${num1}")
+`,
+      rCode: '',
+    },
+    {
+      id: 'violin',
+      name: '小提琴图（分布对比）',
+      desc: '同时展示分布形状、中位数与离群值，适合多组比较。',
+      code: `${head}fig, ax = plt.subplots(figsize=(6.4, 4))
+sns.violinplot(data=df, x="${cat1}", y="${num1}", inner="quartile", palette="deep", ax=ax)
+ax.set_xlabel("${cat1}")
+ax.set_ylabel("${num1}")
+ax.set_title("Distribution of ${num1} by ${cat1}")
+`,
+      rCode: '',
+    },
+    {
+      id: 'density',
+      name: '核密度图（多组叠加）',
+      desc: '比较组间分布形态，比直方图更平滑。',
+      code: `${head}fig, ax = plt.subplots(figsize=(6.4, 4))
+sns.kdeplot(data=df, x="${num1}", hue="${cat1}", fill=True, alpha=0.35, ax=ax)
+ax.set_xlabel("${num1}")
+ax.set_ylabel("Density")
+ax.set_title("Density of ${num1} by ${cat1}")
+`,
+      rCode: '',
+    },
+    {
+      id: 'bubble',
+      name: '气泡图（三变量）',
+      desc: '用横轴、纵轴与气泡大小同时编码三个连续变量。',
+      code: `${head}fig, ax = plt.subplots(figsize=(6.4, 4.2))
+sizes = 40 + 260 * (df["${num3}"] - df["${num3}"].min()) / (df["${num3}"].max() - df["${num3}"].min() + 1e-9)
+ax.scatter(df["${num1}"], df["${num2}"], s=sizes, alpha=0.6, color="#2F6FEB", edgecolor="white")
+ax.set_xlabel("${num1}")
+ax.set_ylabel("${num2}")
+ax.set_title("${num2} vs ${num1}, bubble size = ${num3}")
+`,
+      rCode: '',
+    },
+    {
+      id: 'roc',
+      name: 'ROC 曲线（二分示例）',
+      desc: '以中位数切分构造二分类标签，演示 ROC 与 AUC 画法。',
+      code: `${head}import numpy as np
+y_true = (df["${num1}"] > df["${num1}"].median()).astype(int).to_numpy()
+scores = df["${num2}"].to_numpy()
+order = np.argsort(-scores)
+y = y_true[order]
+tp = np.cumsum(y); fp = np.cumsum(1 - y)
+tpr = np.r_[0, tp / max(y.sum(), 1)]
+fpr = np.r_[0, fp / max((1 - y).sum(), 1)]
+auc_value = float(np.trapezoid(tpr, fpr))
+fig, ax = plt.subplots(figsize=(5.2, 5))
+ax.plot(fpr, tpr, color="#2F6FEB", lw=2, label=f"AUC = {auc_value:.3f}")
+ax.plot([0, 1], [0, 1], ls="--", color="#9CA3AF", lw=1)
+ax.set_xlabel("False positive rate")
+ax.set_ylabel("True positive rate")
+ax.set_title("ROC curve")
+ax.legend(frameon=False, loc="lower right")
+`,
+      rCode: '',
+    },
+    {
+      id: 'radar',
+      name: '雷达图（多指标画像）',
+      desc: '把多个连续指标归一化后对比 2—3 个组的整体轮廓。',
+      code: `${head}import numpy as np
+cols = ${JSON.stringify(numeric.length ? numeric.slice(0, 6) : [num1])}
+norm = df[cols].apply(lambda s: (s - s.min()) / (s.max() - s.min() + 1e-9))
+norm["${cat1}"] = df["${cat1}"]
+means = norm.groupby("${cat1}")[cols].mean()
+angles = np.linspace(0, 2 * np.pi, len(cols), endpoint=False).tolist()
+angles += angles[:1]
+fig, ax = plt.subplots(figsize=(5.6, 5), subplot_kw={"polar": True})
+for name, row in means.head(3).iterrows():
+    values = row.tolist(); values += values[:1]
+    ax.plot(angles, values, lw=2, label=str(name))
+    ax.fill(angles, values, alpha=0.08)
+ax.set_xticks(angles[:-1]); ax.set_xticklabels(cols, fontsize=8)
+ax.set_title("Normalized profile by ${cat1}")
+ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1.25, 1.1))
+`,
+      rCode: '',
+    },
+    {
+      id: 'dual',
+      name: '双轴折线图',
+      desc: '两个量纲不同的指标共享横轴，分别用左右坐标轴。',
+      code: `${head}fig, ax1 = plt.subplots(figsize=(6.6, 4))
+ax2 = ax1.twinx()
+ax1.plot(df["${num1}"], df["${num2}"], color="#2F6FEB", lw=2, label="${num2}")
+ax2.plot(df["${num1}"], df["${num3}"], color="#F07178", lw=2, ls="--", label="${num3}")
+ax1.set_xlabel("${num1}")
+ax1.set_ylabel("${num2}", color="#2F6FEB")
+ax2.set_ylabel("${num3}", color="#F07178")
+ax1.set_title("${num2} and ${num3} across ${num1}")
+`,
+      rCode: '',
+    },
   ];
 
   return py.map((t) => ({
