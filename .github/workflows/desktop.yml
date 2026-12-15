@@ -74,17 +74,28 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $root = "desktop/release/win-unpacked/resources"
+          $root = (Resolve-Path "desktop/release/win-unpacked/resources").Path
+          $entry = Join-Path $root "server/index.js"
           $env:SCHOLARFLOW_DATA_DIR = Join-Path $env:RUNNER_TEMP "sf-smoke"
           $env:PORT = "5199"
           $env:HOST = "127.0.0.1"
-          $p = Start-Process -FilePath "$root/runtime/node.exe" -ArgumentList "$root/server/index.js" -WorkingDirectory $root -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 6
-          $health = Invoke-RestMethod -Uri "http://127.0.0.1:5199/api/health"
-          if (-not $health.ok) { throw "health check failed" }
+          $p = Start-Process -FilePath (Join-Path $root "runtime/node.exe") -ArgumentList "`"$entry`"" -WorkingDirectory $root -PassThru -WindowStyle Hidden
+          $ok = $false
+          for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 1
+            try {
+              $health = Invoke-RestMethod -Uri "http://127.0.0.1:5199/api/health" -TimeoutSec 2
+              if ($health.ok) { $ok = $true; break }
+            } catch { }
+          }
+          if (-not $ok) {
+            $log = Join-Path $env:SCHOLARFLOW_DATA_DIR "server.log"
+            if (Test-Path $log) { Get-Content $log }
+            throw "bundled server did not start"
+          }
           $workspace = Invoke-RestMethod -Uri "http://127.0.0.1:5199/api/workspace"
           if (-not $workspace.modules) { throw "workspace API failed" }
-          $page = Invoke-WebRequest -Uri "http://127.0.0.1:5199/" -UseBasicParsing
+          $page = Invoke-WebRequest -Uri "http://127.0.0.1:5199/"
           if ($page.Content -notmatch "ScholarFlow") { throw "frontend not served" }
           Stop-Process -Id $p.Id -Force
           Write-Host "Bundled server smoke test passed"
@@ -93,13 +104,18 @@ jobs:
         if: runner.os == 'macOS' && matrix.target_arch == 'arm64'
         run: |
           APP=$(find desktop/release -maxdepth 2 -name "ScholarFlow.app" -type d | head -1)
-          RES="$APP/Contents/Resources"
+          RES="$(cd "$APP/Contents/Resources" && pwd)"
           (cd "$RES" && SCHOLARFLOW_DATA_DIR="$RUNNER_TEMP/sf-smoke" PORT=5199 HOST=127.0.0.1 ./runtime/node ./server/index.js > "$RUNNER_TEMP/sf-smoke.log" 2>&1) &
-          sleep 6
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5199/api/health > /dev/null 2>&1; then ok=1; break; fi
+            sleep 1
+          done
+          if [ "$ok" != "1" ]; then cat "$RUNNER_TEMP/sf-smoke.log"; exit 1; fi
           curl -fsS http://127.0.0.1:5199/api/health
           curl -fsS http://127.0.0.1:5199/api/workspace | grep -q modules
           curl -fsS http://127.0.0.1:5199/ | grep -q ScholarFlow
-          pkill -f "runtime/node ./server/index.js" || true
+          pkill -f "server/index.js" || true
           echo "Bundled server smoke test passed"
 
       - name: Upload installers
