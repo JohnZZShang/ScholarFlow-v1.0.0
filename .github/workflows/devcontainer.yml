@@ -1,0 +1,37 @@
+name: Devcontainer verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.devcontainer/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.js'
+      - 'server/**'
+      - 'web/**'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build image and run the app
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build devcontainer image
+        run: docker build -t scholarflow-dev .devcontainer
+
+      - name: Run Codespaces lifecycle inside the image
+        run: |
+          docker run --rm --user root \
+            -v "$GITHUB_WORKSPACE":/workspace \
+            -w /workspace \
+            scholarflow-dev \
+            bash .devcontainer/verify.sh
