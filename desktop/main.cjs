@@ -6,6 +6,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const net = require('node:net');
 const http = require('node:http');
+const { windowsScript, macScript } = require('./lib/uninstall-scripts.cjs');
 
 const APP_ROOT = path.resolve(__dirname, '..');
 const isPackaged = app.isPackaged;
@@ -127,6 +128,86 @@ function stopServer() {
   }
 }
 
+/**
+ * Run a detached helper after Electron exits, because an app cannot delete its
+ * own bundle / install directory while it is still running.
+ */
+function scheduleUninstall(deleteData) {
+  const dataDir = app.getPath('userData');
+  const pid = process.pid;
+  const tempDir = app.getPath('temp');
+  const stamp = Date.now();
+
+  if (process.platform === 'win32') {
+    const installDir = path.dirname(app.getPath('exe'));
+    let uninstaller = path.join(installDir, 'Uninstall ScholarFlow.exe');
+    try {
+      const found = fs.readdirSync(installDir).find((name) => /^uninstall.*\.exe$/i.test(name));
+      if (found) uninstaller = path.join(installDir, found);
+    } catch {
+      /* keep default */
+    }
+    const script = path.join(tempDir, `scholarflow-uninstall-${stamp}.cmd`);
+    fs.writeFileSync(script, windowsScript(pid), 'utf8');
+    spawn('cmd.exe', ['/c', script, dataDir, uninstaller, deleteData ? '1' : '0'], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    }).unref();
+    return;
+  }
+
+  const bundle = path.resolve(path.dirname(app.getPath('exe')), '..', '..');
+  const script = path.join(tempDir, `scholarflow-uninstall-${stamp}.sh`);
+  const content = macScript({
+    pid,
+    dataDir,
+    bundle: process.platform === 'darwin' ? bundle : null,
+    deleteData,
+    scriptPath: script,
+  });
+  fs.writeFileSync(script, content, { mode: 0o700 });
+  spawn('/bin/bash', [script], { detached: true, stdio: 'ignore' }).unref();
+}
+
+let uninstallBusy = false;
+
+async function uninstallFlow() {
+  if (!isPackaged) {
+    return { ok: false, error: '开发模式不支持一键卸载，请直接结束进程并删除目录。' };
+  }
+  if (uninstallBusy) return { ok: false, error: '正在卸载，请稍候。' };
+  uninstallBusy = true;
+  try {
+    const options = {
+      type: 'warning',
+      title: '卸载 ScholarFlow',
+      message: '确定要卸载 ScholarFlow 吗？',
+      detail:
+        '应用本体、开始菜单/桌面快捷方式与后台服务会被删除。\n\n' +
+        '勾选下面的选项会同时删除本机数据库、模型 API Key 与缓存（不可恢复）。\n' +
+        '工作目录中已经生成的文件不会被删除。',
+      buttons: ['取消', '卸载'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+      checkboxLabel: '同时删除本机数据与 API Key',
+      checkboxChecked: false,
+    };
+    const answer = mainWindow
+      ? await dialog.showMessageBox(mainWindow, options)
+      : await dialog.showMessageBox(options);
+    if (answer.response !== 1) return { ok: false, canceled: true };
+
+    scheduleUninstall(Boolean(answer.checkboxChecked));
+    quitting = true;
+    setTimeout(() => app.quit(), 200);
+    return { ok: true, deleteData: Boolean(answer.checkboxChecked) };
+  } finally {
+    uninstallBusy = false;
+  }
+}
+
 function createWindow(port) {
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -200,6 +281,13 @@ function buildMenu() {
           label: '打开服务日志',
           click: () => shell.openPath(logFile || app.getPath('userData')),
         },
+        { type: 'separator' },
+        {
+          label: '卸载 ScholarFlow…',
+          click: () => {
+            uninstallFlow();
+          },
+        },
       ],
     },
   ];
@@ -229,7 +317,10 @@ function registerIpc() {
     version: app.getVersion(),
     platform: process.platform,
     dataDir: app.getPath('userData'),
+    packaged: isPackaged,
   }));
+
+  ipcMain.handle('sf:uninstall', () => uninstallFlow());
 }
 
 if (!app.requestSingleInstanceLock()) {

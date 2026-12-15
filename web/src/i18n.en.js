@@ -222,4 +222,11 @@ export const EN = {
     'The browser cannot open local folders; navigate to the path manually.',
   '应用数据（数据库与运行缓存）': 'App data (database and run cache)',
   '读取中…': 'Loading…',
+
+  // uninstall
+  '卸载 ScholarFlow': 'Uninstall ScholarFlow',
+  '卸载…': 'Uninstall…',
+  '会询问是否同时删除本机数据与 API Key；工作目录中的文件不会被删除。':
+    'You will be asked whether to delete local data and API keys; files in your workspace folders are never deleted.',
+  '仅桌面安装版支持一键卸载': 'One-click uninstall is only available in the installed desktop app',
 };

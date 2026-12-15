@@ -968,3 +968,14 @@ pre.log.err { color: var(--danger); }
   .ws-row { grid-template-columns: 1fr; }
   .ws-actions { justify-content: flex-end; }
 }
+
+/* uninstall block */
+.ws-danger {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 10px; padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 34%, var(--rule));
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--danger) 6%, var(--sheet));
+}
+.ws-danger-title { font-size: 12.5px; font-weight: 600; color: var(--danger); }
+.ws-danger-desc { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.6; }

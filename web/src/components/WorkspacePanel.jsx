@@ -12,6 +12,8 @@ export default function WorkspacePanel({ open, onClose, notify }) {
   const [folders, setFolders] = useState({});
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [appInfo, setAppInfo] = useState(null);
+  const [uninstalling, setUninstalling] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -20,6 +22,14 @@ export default function WorkspacePanel({ open, onClose, notify }) {
       setData(d);
       setRoot(d.root || '');
       setFolders(d.folders || {});
+      const app = bridge();
+      if (app?.info) {
+        try {
+          setAppInfo(await app.info());
+        } catch {
+          setAppInfo(null);
+        }
+      }
     } catch (e) {
       notify(e.message, 'error');
     } finally {
@@ -90,6 +100,23 @@ export default function WorkspacePanel({ open, onClose, notify }) {
     if (res && res.ok === false) notify(res.error || t('打开失败'), 'error');
   };
 
+  const uninstall = async () => {
+    const app = bridge();
+    if (!app?.uninstall || !appInfo?.packaged) {
+      notify(t('仅桌面安装版支持一键卸载'), 'error');
+      return;
+    }
+    try {
+      setUninstalling(true);
+      const res = await app.uninstall();
+      if (res?.error) notify(res.error, 'error');
+      if (res?.error || res?.canceled) setUninstalling(false);
+    } catch (e) {
+      notify(e.message, 'error');
+      setUninstalling(false);
+    }
+  };
+
   const modules = data?.modules || [];
   const resolved = data?.resolved || {};
 
@@ -157,6 +184,18 @@ export default function WorkspacePanel({ open, onClose, notify }) {
               <span className="dim">{t('应用数据（数据库与运行缓存）')}</span>
               <span className="mono">{data.dataDir}</span>
               <Btn size="sm" variant="ghost" onClick={() => openFolder(data.dataDir)}>{t('打开')}</Btn>
+            </div>
+          )}
+
+          {appInfo?.packaged && (
+            <div className="ws-danger">
+              <div>
+                <div className="ws-danger-title">{t('卸载 ScholarFlow')}</div>
+                <div className="ws-danger-desc">
+                  {t('会询问是否同时删除本机数据与 API Key；工作目录中的文件不会被删除。')}
+                </div>
+              </div>
+              <Btn size="sm" variant="danger" onClick={uninstall} loading={uninstalling}>{t('卸载…')}</Btn>
             </div>
           )}
 

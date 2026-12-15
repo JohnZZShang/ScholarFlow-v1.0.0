@@ -70,6 +70,22 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: ${{ matrix.build }}
 
+      - name: Installer / uninstaller smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "desktop/release/*.exe" | Select-Object -First 1
+          $dir = Join-Path $env:RUNNER_TEMP "sf-install"
+          $p = Start-Process -FilePath $installer.FullName -ArgumentList "/S", "/D=$dir" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installer exited with $($p.ExitCode)" }
+          if (-not (Test-Path (Join-Path $dir "ScholarFlow.exe"))) { throw "app was not installed" }
+          $uninst = Get-ChildItem $dir -Filter "Uninstall*.exe" | Select-Object -First 1
+          if (-not $uninst) { throw "uninstaller not found in $dir" }
+          & $uninst.FullName /S
+          Start-Sleep -Seconds 6
+          if (Test-Path $dir) { throw "install directory still exists after uninstall" }
+          Write-Host "Installer / uninstaller smoke test passed"
+
       - name: Smoke test bundled server (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
