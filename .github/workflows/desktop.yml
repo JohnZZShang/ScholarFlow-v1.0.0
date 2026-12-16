@@ -70,6 +70,23 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: ${{ matrix.build }}
 
+      - name: Verify packaged app modules (asar)
+        shell: bash
+        run: |
+          ASAR=$(find desktop/release -name app.asar | head -1)
+          if [ -z "$ASAR" ]; then
+            echo "app.asar not found"
+            exit 1
+          fi
+          npx --yes @electron/asar list "$ASAR" > asar-list.txt
+          for f in main.cjs preload.cjs lib/uninstall-scripts.cjs; do
+            if ! grep -qx "/$f" asar-list.txt; then
+              echo "app.asar 缺少 $f，安装后会无法启动"
+              exit 1
+            fi
+          done
+          echo "asar ok: $ASAR"
+
       - name: Installer / uninstaller smoke test (Windows)
         if: runner.os == 'Windows'
         continue-on-error: true
