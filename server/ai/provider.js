@@ -12,6 +12,39 @@ export function normalizeProvider(value, baseUrl = '') {
   return /anthropic\.com|claude/i.test(String(baseUrl || '')) ? 'anthropic' : 'openai';
 }
 
+const OFFICIAL_MODEL_HOST = /^https?:\/\/(?:api\.)?(?:openai\.com|anthropic\.com|deepseek\.com)(?:[/:]|$)/i;
+
+/**
+ * Official providers use lower-case model ids. Users often type "DeepSeek-Chat"
+ * and get a confusing HTTP 400, so normalise only for known official hosts and
+ * leave custom/self-hosted model ids untouched.
+ */
+export function normalizeModelName(baseUrl, model) {
+  const value = String(model || '').trim();
+  return OFFICIAL_MODEL_HOST.test(String(baseUrl || '').trim()) ? value.toLowerCase() : value;
+}
+
+function errorDetail(detail) {
+  const raw = String(detail || '').trim();
+  try {
+    const parsed = JSON.parse(raw);
+    const message = parsed?.error?.message || parsed?.message || parsed?.error;
+    if (typeof message === 'string' && message.trim()) return message.trim();
+  } catch {
+    /* not JSON */
+  }
+  return raw;
+}
+
+function httpError(status, detail) {
+  const message = errorDetail(detail).slice(0, 300) || '接口返回错误';
+  const hint =
+    /model/i.test(message) && /(supported|not found|does not exist|invalid)/i.test(message)
+      ? '模型名称区分大小写，请与接口支持列表完全一致。'
+      : '';
+  return new Error(`HTTP ${status} ${message}${hint ? `（${hint}）` : ''}`);
+}
+
 export const MODULES = [
   { key: 'learn', label: '课程学习', hint: '知识地图、费曼讲解、卡片与自测题' },
   { key: 'ideate', label: '想法点子', hint: '问题打磨与五维评分' },
@@ -60,7 +93,7 @@ export function resolveConfig(moduleKey) {
       provider: normalizeProvider(profile.provider, profile.base_url),
       baseUrl: profile.base_url.replace(/\/$/, ''),
       apiKey: profile.api_key || '',
-      model: profile.model,
+      model: normalizeModelName(profile.base_url, profile.model),
     };
   }
   if (ENV_KEY) {
@@ -71,7 +104,7 @@ export function resolveConfig(moduleKey) {
       provider: normalizeProvider(process.env.LLM_PROVIDER, ENV_BASE),
       baseUrl: ENV_BASE,
       apiKey: ENV_KEY,
-      model: ENV_MODEL,
+      model: normalizeModelName(ENV_BASE, ENV_MODEL),
     };
   }
   return null;
@@ -139,7 +172,7 @@ async function requestOpenAI({ baseUrl, apiKey, model, messages, temperature, js
   });
   if (!res.ok) {
     const detail = await res.text();
-    const err = new Error(`HTTP ${res.status} ${detail.slice(0, 200)}`);
+    const err = httpError(res.status, detail);
     err.status = res.status;
     err.detail = detail;
     throw err;
@@ -225,14 +258,7 @@ async function requestAnthropic({ baseUrl, apiKey, model, messages, temperature,
   });
   if (!res.ok) {
     const detail = await res.text();
-    let message = detail.slice(0, 200);
-    try {
-      const parsed = JSON.parse(detail);
-      message = parsed?.error?.message || message;
-    } catch {
-      /* keep raw detail */
-    }
-    const err = new Error(`HTTP ${res.status} ${message}`);
+    const err = httpError(res.status, detail);
     err.status = res.status;
     err.detail = detail;
     throw err;
@@ -360,7 +386,7 @@ export async function testProfile({ baseUrl, apiKey, model, provider }) {
   const content = await callChat({
     baseUrl,
     apiKey,
-    model,
+    model: normalizeModelName(baseUrl, model),
     provider,
     temperature: 0,
     jsonMode: false,

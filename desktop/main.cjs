@@ -14,6 +14,35 @@ const isMac = process.platform === 'darwin';
 
 app.setName('ScholarFlow');
 
+function logCrash(kind, error) {
+  try {
+    const dir = app.getPath('userData');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(
+      path.join(dir, 'crash.log'),
+      `\n[${new Date().toISOString()}] ${kind}\n${error?.stack || error}\n`,
+    );
+  } catch {
+    /* ignore logging failures */
+  }
+}
+
+process.on('uncaughtException', (error) => {
+  logCrash('uncaughtException', error);
+  try {
+    dialog.showErrorBox(
+      'ScholarFlow 发生错误',
+      `${error?.message || error}\n\n崩溃详情已写入数据目录的 crash.log。`,
+    );
+  } catch {
+    /* ignore dialog failures */
+  }
+});
+
+process.on('unhandledRejection', (error) => {
+  logCrash('unhandledRejection', error);
+});
+
 let serverProcess = null;
 let serverPort = 0;
 let mainWindow = null;
@@ -76,6 +105,7 @@ async function startServer() {
 
   const port = await findFreePort();
   const log = fs.createWriteStream(logFile, { flags: 'a' });
+  log.on('error', (error) => logCrash('server-log', error));
   log.write(`\n=== ${new Date().toISOString()} starting on ${port} ===\n`);
 
   serverProcess = spawn(nodeExe, [entry], {
@@ -258,6 +288,14 @@ function createWindow(port) {
     </div></div></body></html>`;
 
   mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(loading)}`);
+  let lastRendererRecovery = 0;
+  mainWindow.webContents.on('render-process-gone', (event, details) => {
+    logCrash('render-process-gone', JSON.stringify(details));
+    if (!quitting && mainWindow && Date.now() - lastRendererRecovery > 10000) {
+      lastRendererRecovery = Date.now();
+      mainWindow.reload();
+    }
+  });
   mainWindow.on('closed', () => {
     mainWindow = null;
   });

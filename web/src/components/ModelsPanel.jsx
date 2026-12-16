@@ -233,7 +233,7 @@ export default function ModelsPanel({ open, onClose, notify, onSaved }) {
                   <input type="text" value={form.name} placeholder={t('给这个模型起个名字')}
                     onChange={(e) => setForm({ ...form, name: e.target.value })} />
                 </Field>
-                <Field label={t('模型名称')} hint={t('接口要求的 model 字段')}>
+                <Field label={t('模型名称')} hint={t('接口要求的 model 字段，区分大小写')}>
                   <input type="text" value={form.model}
                     placeholder={form.provider === 'anthropic' ? 'claude-sonnet-4-5' : 'deepseek-chat / gpt-4o-mini'}
                     onChange={(e) => setForm({ ...form, model: e.target.value })} />

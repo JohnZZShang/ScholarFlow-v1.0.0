@@ -28,7 +28,7 @@
   "例如：实验室 DeepSeek、个人 GPT": "e.g. Lab DeepSeek, personal GPT",
   "给这个模型起个名字": "Name this model profile",
   "模型名称": "Model name",
-  "接口要求的 model 字段": "The model field required by the API",
+  "接口要求的 model 字段，区分大小写": "The model field required by the API (case-sensitive)",
   "需包含版本路径，例如 https://api.openai.com/v1": "Include the version path, e.g. https://api.openai.com/v1",
   "留空表示保持原密钥不变": "Leave blank to keep the current key",
   "本地服务（如 Ollama）可留空": "Optional for local services such as Ollama",
