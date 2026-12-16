@@ -270,13 +270,27 @@ export function fillProtocol(content, idea) {
   const comparison = structured.comparison || '对照条件';
   const exposure = structured.exposure || '自变量';
   const outcome = structured.outcome || '结局指标';
+  const iv = structured.exposure || '自变量（需具体化：剂量、持续时间、操纵方式）';
+  const dv = structured.outcome || '主要结局指标（需给出量表/任务、单位与测量时间窗）';
 
-  set(next, 'background', question ? `本研究拟回答：${question}\n现有材料提示该问题尚未被充分检验，需补充 2—3 句同领域文献背景（需核实）。` : '');
-  set(next, 'hypothesis', question ? `与${comparison}相比，${exposure}会改变${outcome}；若成立，将为相关教学设计提供依据。` : '');
-  set(next.variables, 'iv', structured.exposure || '自变量（需具体化：剂量、持续时间、操纵方式）');
-  set(next.variables, 'dv', structured.outcome || '主要结局指标（需给出量表/任务、单位与测量时间窗）');
+  set(next.variables, 'iv', iv);
+  set(next.variables, 'dv', dv);
   set(next.variables, 'controls', '年龄、性别、基线水平等混杂因素（需按学科补充）');
   set(next.variables, 'operationalization', '写明每个变量的测量工具、单位、评分者与时间窗（需核实）');
+  set(
+    next,
+    'background',
+    question
+      ? `本研究拟回答：${question}\n现有材料提示该问题尚未被充分检验，需补充 2—3 句同领域文献背景（需核实）。`
+      : '本研究拟回答一个可检验的实证问题；现有课程材料提示该问题尚未被充分检验，需补充 2—3 句同领域文献背景（需核实）。',
+  );
+  set(
+    next,
+    'hypothesis',
+    question
+      ? `与${comparison}相比，${exposure}会改变${outcome}；若成立，将为相关教学设计提供依据。`
+      : `核心假设：${iv}会改变${dv}；需补充方向、剂量与理论依据（需核实）。`,
+  );
   set(next.design, 'type', '随机对照实验');
   set(
     next.design,
