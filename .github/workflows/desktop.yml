@@ -78,7 +78,8 @@ jobs:
             echo "app.asar not found"
             exit 1
           fi
-          npx --yes @electron/asar list "$ASAR" > asar-list.txt
+          npx --yes @electron/asar list "$ASAR" > asar-list.raw
+          tr -d '\r' < asar-list.raw | sed 's#\\#/#g' > asar-list.txt
           for f in main.cjs preload.cjs lib/uninstall-scripts.cjs; do
             if ! grep -qx "/$f" asar-list.txt; then
               echo "app.asar 缺少 $f，安装后会无法启动"
