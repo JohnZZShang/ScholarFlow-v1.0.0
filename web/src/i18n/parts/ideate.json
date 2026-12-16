@@ -81,5 +81,22 @@
   "评分理由": "Scoring notes",
   "下一步：{next}": "Next step: {next}",
   "还没有选中的问题": "No question selected",
-  "先在向导里完成五步，或在左侧选择一个问题。": "Complete the five steps in the guide, or pick a question on the left."
+  "先在向导里完成五步，或在左侧选择一个问题。": "Complete the five steps in the guide, or pick a question on the left.",
+  "从材料/自定义": "From materials / custom",
+  "从课程材料提炼问题": "Extract a question from course material",
+  "优先使用材料的知识地图摘要；尚未生成时直接读取材料原文。": "Uses the material's knowledge map summary when available; otherwise reads the source text directly.",
+  "选择课程材料": "Select course material",
+  "请选择一份课程材料": "Select a course material",
+  "从材料提炼研究问题": "Extract research question from material",
+  "还没有课程材料": "No course materials yet",
+  "先到「课程学习」上传材料，或直接在下方输入问题。": "Upload material in Course Learning first, or type a question below.",
+  "去课程学习": "Go to Course Learning",
+  "直接输入研究问题": "Enter a research question",
+  "自定义问题": "Custom question",
+  "可以只写一句初步问题，系统会补全人群、对照与结局": "A single preliminary question is enough; the system will fill in the population, comparison, and outcome.",
+  "例如：睡眠不足是否会让大学生在需要抑制冲动的选择题上更容易出错？": "e.g. Does sleep deprivation make undergraduates more error-prone on multiple-choice items that require impulse control?",
+  "生成并评分": "Generate and score",
+  "请输入完整一些的研究问题": "Enter a more complete research question",
+  "已从材料提炼研究问题": "Research question extracted from the material",
+  "已用规则引擎提炼研究问题": "Research question extracted with the rule engine"
 }

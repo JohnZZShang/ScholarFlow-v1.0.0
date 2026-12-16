@@ -107,8 +107,8 @@ if (fs.existsSync(DIST)) {
 app.use((req, res) => res.status(404).json({ error: '接口不存在' }));
 
 app.use((err, req, res, next) => {
-  console.error('[ScholarFlow]', err);
-  res.status(500).json({ error: err.message || '服务器内部错误' });
+  if (!err.status || err.status >= 500) console.error('[ScholarFlow]', err);
+  res.status(err.status || 500).json({ error: err.message || '服务器内部错误' });
 });
 
 app.listen(PORT, HOST, () => {

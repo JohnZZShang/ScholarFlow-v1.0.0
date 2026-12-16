@@ -59,9 +59,6 @@ learnRouter.get('/sources', (req, res) => {
 learnRouter.post('/sources', async (req, res, next) => {
   try {
     const { title, kind = 'text', text, base64, url } = req.body || {};
-    if (process.env.SCHOLARFLOW_PREVIEW === '1' && ['pdf', 'docx', 'pptx'].includes(kind)) {
-      return res.status(400).json({ error: '在线预览不支持 PDF/Word/PPT 解析；请粘贴文本或使用桌面版。' });
-    }
     let content = String(text || '');
     let finalTitle = (title || '').trim();
     let origin = '粘贴文本';
@@ -86,7 +83,11 @@ learnRouter.post('/sources', async (req, res, next) => {
 
     content = content.replace(/\u0000/g, '').trim();
     if (content.length < 60) {
-      return res.status(400).json({ error: '有效文本过短（少于 60 字），请检查文件是否为扫描版 PDF 或页面是否被反爬拦截' });
+      const hint =
+        kind === 'pdf'
+          ? '请检查文件是否为扫描版 PDF，或换用可复制文字的 PDF / 直接粘贴文本'
+          : '请检查文件是否为空、只包含图片，或换用可复制文字的文档';
+      return res.status(400).json({ error: `有效文本过短（少于 60 字），${hint}。` });
     }
     if (!finalTitle) finalTitle = clip(content.replace(/\s+/g, ' '), 24);
 

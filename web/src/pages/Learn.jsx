@@ -318,7 +318,12 @@ export default function Learn({ go }) {
                     {detail.source.origin} · {t('{n} 字 · 加入于 {date}', { n: detail.source.content.length, date: fmtDate(detail.source.created_at) })}
                   </div>
                 </div>
-                <Pill>{detail.source.kind.toUpperCase()}</Pill>
+                <div className="row">
+                  <Btn size="sm" variant="primary" onClick={() => go('ideate', { sourceId: detail.source.id })}>
+                    {t('基于这份材料提问题')}
+                  </Btn>
+                  <Pill>{detail.source.kind.toUpperCase()}</Pill>
+                </div>
               </div>
 
               <Tabs tabs={TABS.map((item) => ({ ...item, label: t(item.label) }))} value={tab} onChange={setTab} />

@@ -10,8 +10,10 @@ const EN = {
   '缺少 PDF 文件内容': 'Missing PDF content',
   '缺少文件内容': 'Missing file content',
   '缺少网址': 'Missing URL',
-  '有效文本过短（少于 60 字），请检查文件是否为扫描版 PDF 或页面是否被反爬拦截':
-    'Extracted text is too short (under 60 characters). Check whether the PDF is a scan or the page blocks scraping.',
+  '有效文本过短（少于 60 字），请检查文件是否为扫描版 PDF，或换用可复制文字的 PDF / 直接粘贴文本。':
+    'Extracted text is too short (under 60 characters). Check whether the PDF is a scan, or use a text-based PDF or paste the text directly.',
+  '有效文本过短（少于 60 字），请检查文件是否为空、只包含图片，或换用可复制文字的文档。':
+    'Extracted text is too short (under 60 characters). Check whether the file is empty or image-only, or use a document with selectable text.',
   '先用 20 字以上复述一遍你的理解': 'Explain it in your own words first (at least 20 characters).',
   '未知的分析类型': 'Unknown analysis type',
 
@@ -50,8 +52,6 @@ const EN = {
     'The online preview does not store model profiles or API keys. Download the desktop app to use LLMs.',
   '在线预览不写入服务器文件夹；请下载桌面版设置工作目录。':
     'The online preview does not write to server folders. Download the desktop app to set a workspace.',
-  '在线预览不支持 PDF/Word/PPT 解析；请粘贴文本或使用桌面版。':
-    'The online preview cannot parse PDF/Word/PPT. Paste text or use the desktop app.',
 
   // write
   '草稿不存在': 'Draft not found',

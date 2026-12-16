@@ -64,7 +64,7 @@ const FIELDS = [
   ['constraints', '时间与资源约束', '例如：校内睡眠实验室可用，单次实验 4 小时，6 周内可完成招募'],
 ];
 
-export default function Ideate({ go }) {
+export default function Ideate({ go, params }) {
   const { t } = useI18n();
   const notify = useNotify();
   const [ideas, setIdeas] = useState([]);
@@ -74,10 +74,26 @@ export default function Ideate({ go }) {
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(null);
   const [view, setView] = useState('wizard');
+  const [sources, setSources] = useState([]);
+  const [sourceId, setSourceId] = useState(params?.sourceId ? Number(params.sourceId) : '');
+  const [quickText, setQuickText] = useState('');
+  const [quickBusy, setQuickBusy] = useState('');
 
   const loadIdeas = () => api('/ideas').then((d) => setIdeas(d.ideas)).catch((e) => notify(e.message, 'error'));
 
   useEffect(() => { loadIdeas(); }, []); // eslint-disable-line
+
+  useEffect(() => {
+    api('/learn/sources')
+      .then((d) => setSources(d.sources || []))
+      .catch(() => setSources([]));
+  }, []);
+
+  useEffect(() => {
+    if (!params?.sourceId) return;
+    setSourceId(Number(params.sourceId));
+    setView('quick');
+  }, [params?.sourceId]);
 
   useEffect(() => {
     const value = form[STEPS[step].main] || '';
@@ -106,6 +122,42 @@ export default function Ideate({ go }) {
       notify(e.message, 'error');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const generateFromSource = async () => {
+    if (!sourceId) return notify(t('请选择一份课程材料'), 'error');
+    try {
+      setQuickBusy('source');
+      const data = await api('/ideas/from-source', { method: 'POST', body: { sourceId } });
+      setActive(data.idea);
+      setView('detail');
+      if (data.warning) notify(data.warning, 'error');
+      else notify(data.provider === 'llm' ? t('已从材料提炼研究问题') : t('已用规则引擎提炼研究问题'));
+      await loadIdeas();
+    } catch (e) {
+      notify(e.message, 'error');
+    } finally {
+      setQuickBusy('');
+    }
+  };
+
+  const generateCustom = async () => {
+    const text = quickText.trim();
+    if (text.length < 8) return notify(t('请输入完整一些的研究问题'), 'error');
+    try {
+      setQuickBusy('custom');
+      const data = await api('/ideas', { method: 'POST', body: { phenomenon: text, raw: text, title: '' } });
+      setActive(data.idea);
+      setView('detail');
+      setQuickText('');
+      if (data.warning) notify(data.warning, 'error');
+      else notify(t('研究问题已生成，并完成可测量性评分'));
+      await loadIdeas();
+    } catch (e) {
+      notify(e.message, 'error');
+    } finally {
+      setQuickBusy('');
     }
   };
 
@@ -187,7 +239,11 @@ export default function Ideate({ go }) {
         <div className="col">
           <Panel>
             <Tabs
-              tabs={[{ id: 'wizard', label: t('五步向导') }, { id: 'detail', label: active ? t('问题详情') : t('问题详情（空）') }]}
+              tabs={[
+                { id: 'wizard', label: t('五步向导') },
+                { id: 'quick', label: t('从材料/自定义') },
+                { id: 'detail', label: active ? t('问题详情') : t('问题详情（空）') },
+              ]}
               value={view}
               onChange={setView}
             />
@@ -246,6 +302,41 @@ export default function Ideate({ go }) {
                   )}
                   <span className="dim small">{t('生成后会自动记录，并可直接进入实验设计')}</span>
                 </div>
+              </div>
+            )}
+
+            {view === 'quick' && (
+              <div>
+                <div className="panel-title" style={{ fontSize: 13, marginBottom: 8 }}>{t('从课程材料提炼问题')}</div>
+                <p className="dim small" style={{ marginTop: 0 }}>{t('优先使用材料的知识地图摘要；尚未生成时直接读取材料原文。')}</p>
+                {sources.length ? (
+                  <>
+                    <Field label={t('选择课程材料')}>
+                      <select value={sourceId} onChange={(e) => setSourceId(Number(e.target.value) || '')}>
+                        <option value="">{t('请选择一份课程材料')}</option>
+                        {sources.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+                      </select>
+                    </Field>
+                    <Btn variant="primary" loading={quickBusy === 'source'} disabled={!sourceId} onClick={generateFromSource}>
+                      {t('从材料提炼研究问题')}
+                    </Btn>
+                  </>
+                ) : (
+                  <Empty title={t('还没有课程材料')} desc={t('先到「课程学习」上传材料，或直接在下方输入问题。')}
+                    action={<Btn size="sm" onClick={() => go('learn')}>{t('去课程学习')}</Btn>} />
+                )}
+
+                <hr className="divider" />
+
+                <div className="panel-title" style={{ fontSize: 13, marginBottom: 8 }}>{t('直接输入研究问题')}</div>
+                <Field label={t('自定义问题')} hint={t('可以只写一句初步问题，系统会补全人群、对照与结局')}>
+                  <textarea rows={4} value={quickText}
+                    placeholder={t('例如：睡眠不足是否会让大学生在需要抑制冲动的选择题上更容易出错？')}
+                    onChange={(e) => setQuickText(e.target.value)} />
+                </Field>
+                <Btn variant="primary" loading={quickBusy === 'custom'} disabled={quickText.trim().length < 8} onClick={generateCustom}>
+                  {t('生成并评分')}
+                </Btn>
               </div>
             )}
 

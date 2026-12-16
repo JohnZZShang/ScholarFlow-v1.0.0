@@ -81,13 +81,59 @@ export default function Design({ params, go }) {
     try {
       setBusy('create');
       const data = await api('/design/protocols', { method: 'POST', body: { ideaId: createIdeaId || null } });
-      notify(t('已创建实验方案'));
+      if (data.warning) {
+        notify(t('方案已创建，但大模型调用失败，已用规则引擎补全'), 'error');
+      } else {
+        notify(data.provider === 'llm' ? t('方案已创建，已由大模型补全空缺') : t('方案已创建（规则引擎补全骨架）'));
+      }
       await loadProtocols(data.protocol.id);
       setSelectedId(data.protocol.id);
     } catch (e) {
       notify(e.message, 'error');
     } finally {
       setBusy('');
+    }
+  };
+
+  const fillGaps = async () => {
+    if (!selectedId) return;
+    try {
+      setBusy('fill');
+      await api(`/design/protocols/${selectedId}`, { method: 'PUT', body: { title, content } });
+      const data = await api(`/design/protocols/${selectedId}/fill`, { method: 'POST' });
+      setDetail((prev) => (prev ? { ...prev, protocol: data.protocol } : prev));
+      setTitle(data.protocol.title);
+      setContent(data.protocol.content);
+      if (data.warning) notify(data.warning, 'error');
+      else notify(t('已补全 {n} 个空缺字段', { n: data.filled || 0 }));
+    } catch (e) {
+      notify(e.message, 'error');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const removeProtocol = async (p) => {
+    if (!window.confirm(t('删除方案「{title}」？导出到工作目录的文件不会被删除。', { title: p.title }))) return;
+    try {
+      await api(`/design/protocols/${p.id}`, { method: 'DELETE' });
+      notify(t('方案已删除'));
+      const remaining = protocols.filter((item) => item.id !== p.id);
+      setProtocols(remaining);
+      if (selectedId === p.id) {
+        if (remaining.length) {
+          setSelectedId(remaining[0].id);
+          await loadProtocols(remaining[0].id);
+        } else {
+          setSelectedId(null);
+          setDetail(null);
+          setContent(null);
+        }
+      } else {
+        await loadProtocols(selectedId);
+      }
+    } catch (e) {
+      notify(e.message, 'error');
     }
   };
 
@@ -203,6 +249,8 @@ export default function Design({ params, go }) {
                       <div className="list-title">{p.title}</div>
                       <div className="list-meta">{p.ideaTitle ? t('来自：{title}', { title: p.ideaTitle }) : t('独立方案')}</div>
                     </div>
+                    <button type="button" className="btn btn-sm btn-ghost"
+                      onClick={(e) => { e.stopPropagation(); removeProtocol(p); }}>{t('删除')}</button>
                   </div>
                 ))}
               </div>
@@ -247,7 +295,11 @@ export default function Design({ params, go }) {
         </div>
 
         <div className="col">
-          {!detail || !content ? (
+          {!selectedId ? (
+            <Panel>
+              <Empty title={t('还没有方案')} desc={t('选择一个研究问题，30 秒生成可编辑的实验方案骨架。')} />
+            </Panel>
+          ) : !detail || !content ? (
             <Panel><Loading text={t('加载方案…')} /></Panel>
           ) : (
             <>
@@ -257,6 +309,7 @@ export default function Design({ params, go }) {
                     style={{ fontSize: 16, fontWeight: 600, maxWidth: 520 }} />
                   <div className="row">
                     <Btn size="sm" loading={busy === 'save'} onClick={() => save()}>{t('保存')}</Btn>
+                    <Btn size="sm" variant="teal" loading={busy === 'fill'} onClick={fillGaps}>{t('AI 补全空缺')}</Btn>
                     <Btn size="sm" variant="teal" loading={busy === 'coach'} onClick={runCoach}>{t('AI 审查')}</Btn>
                     <Btn size="sm" variant="ghost" onClick={doExport}>{t('导出')}</Btn>
                   </div>

@@ -64,6 +64,33 @@ ${JSON.stringify(idea, null, 2)}
 分数为 0—100 的整数，notes 必须解释每一项为什么扣分。`,
   }),
 
+  ideaFromSource: ({ title, summary, text }) => ({
+    system: BASE,
+    user: `学生刚学完一份课程材料，希望从材料中提炼一个可检验的本科研究问题，而不是凭空编一个题目。
+材料标题：${title}
+知识地图摘要：
+${summary || '（尚未生成知识地图，请直接依据原文）'}
+原文节选：
+${clipText(text, 5000)}
+
+输出 JSON：
+{"question":"一句话研究问题，含人群、暴露/自变量、对照、结局、时间窗","phenomenon":"材料中值得追问的现象、矛盾或空白","population":"","exposure":"","comparison":"","outcome":"","mechanism":"","significance":"","feasibility":"","next":"下一步最该做的一件事","gaps":["需要核实或补充的内容"],
+"scores":{"specificity":0,"measurability":0,"novelty":0,"feasibility":0,"significance":0,"total":0,"notes":["给分理由"]}}
+要求：问题必须落在材料主题内；如果材料没有给出人群或干预，给出明确标注的合理假设；分数为 0—100 的整数。`,
+  }),
+
+  protocolFill: ({ question, content }) => ({
+    system: BASE,
+    user: `你是有经验的实验设计导师。下面是一份实验方案草稿，请只补全空白或明显缺失的字段，保留学生已经写好的内容。
+研究问题：${question || '（未关联研究问题）'}
+方案草稿：
+${JSON.stringify(content, null, 2)}
+
+输出 JSON（保持相同结构）：
+{"background":"","hypothesis":"","variables":{"iv":"","dv":"","controls":"","operationalization":""},"design":{"type":"","participants":"","procedure":"","analysis":"","ethics":""},"materials":"","risks":"","timeline":""}
+要求：内容具体、可执行；不确定的数字、工具或伦理要求请在字段内标注“需核实”；不要编造文献引用。`,
+  }),
+
   protocol: (content) => ({
     system: BASE,
     user: `你是有经验的实验设计导师。请审查学生填写的实验方案，找出会导致实验无法重复或无法推断因果的问题。

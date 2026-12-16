@@ -88,5 +88,12 @@
   "审查完成": "Review complete",
   "请输入检索关键词": "Enter a search term",
   "没有检索到结果，试试更通用的英文关键词": "No results found; try broader English keywords",
-  "已加入研究背景，记得保存": "Added to background — remember to save"
+  "已加入研究背景，记得保存": "Added to background — remember to save",
+  "AI 补全空缺": "AI fill gaps",
+  "已补全 {n} 个空缺字段": "Filled {n} empty fields",
+  "删除方案「{title}」？导出到工作目录的文件不会被删除。": "Delete protocol “{title}”? Files already exported to the workspace will be kept.",
+  "方案已删除": "Protocol deleted",
+  "方案已创建，已由大模型补全空缺": "Protocol created; the LLM filled the empty fields",
+  "方案已创建（规则引擎补全骨架）": "Protocol created (skeleton filled by the rule engine)",
+  "方案已创建，但大模型调用失败，已用规则引擎补全": "Protocol created, but the LLM call failed; the rule engine filled the gaps"
 }

@@ -292,8 +292,8 @@ export const EN = {
     'Demo volcano plot. Choose a dataset with a grouping column to use real statistics.',
 
   // public preview
-  '在线预览：使用本地规则引擎，数据重启后清空；不保存 API Key，Python 绘图与 PDF/Word/PPT 解析请下载桌面版。':
-    'Online preview: local rules only; data resets on restart. API keys are not stored, and Python plotting plus PDF/Word/PPT parsing require the desktop app.',
+  '在线预览：使用本地规则引擎，数据重启后清空；不保存 API Key，Python 绘图请下载桌面版。':
+    'Online preview: local rules only; data resets on restart. API keys are not stored, and Python plotting requires the desktop app.',
   '下载桌面版': 'Download desktop app',
   '在线预览不保存模型配置与 API Key；请下载桌面版使用大模型功能。':
     'The online preview does not store model profiles or API keys. Download the desktop app to use LLMs.',

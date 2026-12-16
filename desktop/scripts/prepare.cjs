@@ -119,13 +119,16 @@ async function ensureRuntime() {
 
 function ensureProdDeps() {
   const depsDir = path.join(DESKTOP, 'prod-deps');
-  const marker = path.join(depsDir, 'node_modules', 'express', 'package.json');
-  if (fs.existsSync(marker)) {
+  const runtimeDependencies = ['express', 'jszip', 'pdfjs-dist'];
+  const rootPkg = JSON.parse(fs.readFileSync(path.join(PROJECT, 'package.json'), 'utf8'));
+  const dependencies = Object.fromEntries(
+    runtimeDependencies.map((name) => [name, rootPkg.dependencies?.[name] || '*']),
+  );
+  const marker = runtimeDependencies.map((name) => path.join(depsDir, 'node_modules', name, 'package.json'));
+  if (marker.every((file) => fs.existsSync(file))) {
     console.log('后端生产依赖已就绪');
     return;
   }
-  const rootPkg = JSON.parse(fs.readFileSync(path.join(PROJECT, 'package.json'), 'utf8'));
-  const express = rootPkg.dependencies?.express || '^4.21.2';
   fs.mkdirSync(depsDir, { recursive: true });
   fs.writeFileSync(
     path.join(depsDir, 'package.json'),
@@ -135,14 +138,14 @@ function ensureProdDeps() {
         private: true,
         version: '1.0.0',
         description: 'Runtime dependencies bundled inside the ScholarFlow desktop app',
-        dependencies: { express },
+        dependencies,
       },
       null,
       2,
     )}\n`,
   );
-  console.log('安装后端生产依赖（express）…');
-  execFileSync(platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], {
+  console.log(`安装后端生产依赖（${runtimeDependencies.join('、')}）…`);
+  execFileSync(platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--omit=dev', '--omit=optional', '--no-audit', '--no-fund'], {
     cwd: depsDir,
     stdio: 'inherit',
     shell: platform === 'win32',

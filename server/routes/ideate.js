@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { all, one, run, now, json } from '../db.js';
 import { aiJSON } from '../ai/provider.js';
 import { prompts } from '../ai/prompts.js';
-import { structureIdea, scoreIdea, coachIdeaStep } from '../ai/mock.js';
+import { structureIdea, scoreIdea, coachIdeaStep, ideaFromMaterial } from '../ai/mock.js';
 import { clip } from '../lib/text.js';
 import { saveArtifact } from '../lib/workspace.js';
 
@@ -83,6 +83,23 @@ const parseIdea = (row) => ({
   updatedAt: row.updated_at,
 });
 
+const saveIdea = ({ idea, structured, scores, title }) => {
+  const stamp = now();
+  const inserted = run(
+    'INSERT INTO ideas (title, domain, raw, structured, scores, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    title,
+    idea.domain,
+    idea.raw,
+    JSON.stringify(structured),
+    JSON.stringify(scores),
+    stamp,
+    stamp,
+  );
+  const parsed = parseIdea(one('SELECT * FROM ideas WHERE id = ?', inserted.lastInsertRowid));
+  const savedPath = saveArtifact('ideate', '', `${parsed.title}.md`, ideaMarkdown(parsed));
+  return { idea: parsed, savedPath };
+};
+
 ideateRouter.get('/', (req, res) => {
   res.json({ ideas: all('SELECT * FROM ideas ORDER BY id DESC').map(parseIdea) });
 });
@@ -114,7 +131,11 @@ ideateRouter.post('/', async (req, res) => {
   };
   if (!idea.phenomenon) return res.status(400).json({ error: '请先描述你观察到的现象' });
 
-  const fallback = () => ({ ...structureIdea(idea), scores: scoreIdea(idea) });
+  const fallback = () => {
+    const base = { ...structureIdea(idea), scores: scoreIdea(idea) };
+    if (/[?？]/.test(idea.phenomenon) && idea.phenomenon.length >= 8) base.question = idea.phenomenon;
+    return base;
+  };
   const result = await aiJSON({ ...prompts.idea(idea), fallback, temperature: 0.4, module: 'ideate' });
   const data = result.data || {};
   const base = fallback();
@@ -132,25 +153,71 @@ ideateRouter.post('/', async (req, res) => {
   };
   const scores = data.scores && typeof data.scores === 'object' ? { ...scoreIdea(idea), ...data.scores } : scoreIdea(idea);
   const title = (payload.title || '').trim() || buildTitle(structured);
-  const stamp = now();
-  const inserted = run(
-    'INSERT INTO ideas (title, domain, raw, structured, scores, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    title,
-    idea.domain,
-    idea.raw,
-    JSON.stringify(structured),
-    JSON.stringify(scores),
-    stamp,
-    stamp,
-  );
-  const parsed = parseIdea(one('SELECT * FROM ideas WHERE id = ?', inserted.lastInsertRowid));
-  const savedPath = saveArtifact('ideate', '', `${parsed.title}.md`, ideaMarkdown(parsed));
+  const saved = saveIdea({ idea, structured, scores, title });
   res.status(201).json({
-    idea: parsed,
+    ...saved,
     provider: result.provider,
     warning: result.warning,
-    savedPath,
   });
+});
+
+ideateRouter.post('/from-source', async (req, res, next) => {
+  try {
+    const sourceId = Number(req.body?.sourceId);
+    const source = one('SELECT * FROM learn_sources WHERE id = ?', sourceId);
+    if (!source) return res.status(404).json({ error: '材料不存在' });
+    const summaryRow = one(
+      "SELECT * FROM learn_artifacts WHERE source_id = ? AND kind = 'summary' ORDER BY id DESC LIMIT 1",
+      sourceId,
+    );
+    const summary = summaryRow ? json(summaryRow.payload, {}) : null;
+    const summaryText = summary
+      ? [
+          summary.overview ? `概述：${summary.overview}` : '',
+          Array.isArray(summary.keyPoints) && summary.keyPoints.length ? `要点：${summary.keyPoints.join('；')}` : '',
+          Array.isArray(summary.terms) && summary.terms.length ? `术语：${summary.terms.join('、')}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n')
+      : '';
+    const fallback = () => ideaFromMaterial(source, summary);
+    const result = await aiJSON({
+      ...prompts.ideaFromSource({ title: source.title, summary: summaryText, text: source.content }),
+      fallback,
+      temperature: 0.5,
+      module: 'ideate',
+    });
+    const data = result.data || {};
+    const base = fallback();
+    const structured = {
+      question: data.question || base.question,
+      population: data.population || base.population,
+      exposure: data.exposure || base.exposure,
+      outcome: data.outcome || base.outcome,
+      comparison: data.comparison || base.comparison,
+      mechanism: data.mechanism || base.mechanism,
+      significance: data.significance || base.significance,
+      feasibility: data.feasibility || base.feasibility,
+      next: data.next || base.next,
+      gaps: Array.isArray(data.gaps) ? data.gaps : base.gaps,
+    };
+    const scores = data.scores && typeof data.scores === 'object' ? { ...base.scores, ...data.scores } : base.scores;
+    const title = (req.body?.title || '').trim() || base.title || buildTitle(structured);
+    const saved = saveIdea({
+      idea: { domain: base.domain || '', raw: `来自课程材料：${source.title}` },
+      structured,
+      scores,
+      title,
+    });
+    res.status(201).json({
+      ...saved,
+      provider: result.provider,
+      warning: result.warning,
+      source: { id: source.id, title: source.title },
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 ideateRouter.post('/lint', (req, res) => {

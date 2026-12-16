@@ -104,5 +104,6 @@
   "重新出题": "New questions",
   "还没有自测题": "No quiz yet",
   "基于材料出单选题，错题会提示你回到原文哪一句。": "Multiple-choice questions are generated from the material; a wrong answer points you back to the source sentence.",
-  "生成自测题": "Generate quiz"
+  "生成自测题": "Generate quiz",
+  "基于这份材料提问题": "Ask a question from this material"
 }

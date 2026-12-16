@@ -218,6 +218,86 @@ export function structureIdea(idea) {
   };
 }
 
+export function ideaFromMaterial(source, summary) {
+  const terms =
+    Array.isArray(summary?.terms) && summary.terms.length
+      ? summary.terms
+      : extractTerms(source.content, 8).map((t) => t.term);
+  const text = String(source.content || '');
+  const firstMatch = (pattern) => {
+    const match = text.match(pattern);
+    return match ? match[1].trim() : '';
+  };
+  const overview = summary?.overview || clip(text.replace(/\s+/g, ' '), 180);
+  const topic = terms[0] || source.title;
+  const population =
+    firstMatch(/([\u4e00-\u9fa5]{0,6}(?:大学生|本科生|研究生|学生|被试|参与者|患者|儿童|青少年))/) ||
+    '材料涉及的目标人群（需明确年龄段与纳入标准）';
+  const exposure =
+    firstMatch(/在([^，。；]{2,40}?)(?:的)?条件下/) ||
+    `材料中的关键条件「${topic}」（需具体化剂量与操纵方式）`;
+  const measure = firstMatch(/(正确率|错误率|反应时|成绩|得分|认知负荷|迁移表现)/);
+  const task = firstMatch(/(Go\/No-Go|Stroop|N-back|问卷|量表)/i);
+  const outcome =
+    [task, measure].filter(Boolean).join(' ') || '材料中的主要结局指标（需选择并量化）';
+  const comparison = firstMatch(/与([^，。；]{2,30}?)相比/) || '常规条件或空白对照';
+  const seed = {
+    phenomenon: overview,
+    population,
+    exposure,
+    comparison,
+    outcome,
+    mechanism: '',
+    significance: `为「${topic}」相关实践提供可检验的证据`,
+    constraints: '一学期内、校内可招募的样本',
+    domain: terms.slice(0, 3).join(' / ') || source.title,
+  };
+  const structured = structureIdea(seed);
+  return { ...structured, domain: seed.domain, scores: scoreIdea(seed), title: `基于《${source.title}》的研究问题` };
+}
+
+const isBlank = (value) => !String(value ?? '').trim();
+
+export function fillProtocol(content, idea) {
+  const structured = idea?.structured || {};
+  const question = structured.question || '';
+  const next = JSON.parse(JSON.stringify(content || {}));
+  next.variables = next.variables || {};
+  next.design = next.design || {};
+  const set = (target, key, value) => {
+    if (isBlank(target[key]) && !isBlank(value)) target[key] = value;
+  };
+  const comparison = structured.comparison || '对照条件';
+  const exposure = structured.exposure || '自变量';
+  const outcome = structured.outcome || '结局指标';
+
+  set(next, 'background', question ? `本研究拟回答：${question}\n现有材料提示该问题尚未被充分检验，需补充 2—3 句同领域文献背景（需核实）。` : '');
+  set(next, 'hypothesis', question ? `与${comparison}相比，${exposure}会改变${outcome}；若成立，将为相关教学设计提供依据。` : '');
+  set(next.variables, 'iv', structured.exposure || '自变量（需具体化：剂量、持续时间、操纵方式）');
+  set(next.variables, 'dv', structured.outcome || '主要结局指标（需给出量表/任务、单位与测量时间窗）');
+  set(next.variables, 'controls', '年龄、性别、基线水平等混杂因素（需按学科补充）');
+  set(next.variables, 'operationalization', '写明每个变量的测量工具、单位、评分者与时间窗（需核实）');
+  set(next.design, 'type', '随机对照实验');
+  set(
+    next.design,
+    'participants',
+    structured.population
+      ? `${structured.population}；样本量需用功效分析确认，并写明纳入/排除标准。`
+      : '目标人群与样本量（需用功效分析确认，并写明纳入/排除标准）',
+  );
+  set(next.design, 'procedure', '1. 招募与筛选；2. 知情同意与基线测量；3. 随机分组并实施干预；4. 在预设时间窗测量结局；5. 数据清洗与分析。');
+  set(
+    next.design,
+    'analysis',
+    '先做描述统计与基线平衡检查；主要结局采用与设计匹配的检验（如两组 t 检验/协方差分析）；报告效应量与 95% CI；显著性水平 α=0.05。',
+  );
+  set(next.design, 'ethics', '知情同意、匿名化、可随时退出；涉及人类被试需通过伦理审查（需核实）。');
+  set(next, 'materials', '问卷/实验任务/设备/指导语清单（需补充具体名称与版本）。');
+  set(next, 'risks', '招募不足、脱失、测量误差与练习效应；对应预案：扩大招募渠道、意向性分析、标准化培训与随机化顺序。');
+  set(next, 'timeline', '第 1—2 周：伦理与材料准备；第 3—5 周：招募与基线；第 6—8 周：干预与测量；第 9—10 周：分析与写作。');
+  return next;
+}
+
 export function coachProtocol(content) {
   const sections = [
     ['hypothesis', '研究假设', content.hypothesis],
