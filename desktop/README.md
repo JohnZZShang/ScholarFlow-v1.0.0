@@ -102,6 +102,7 @@ npm run dist:mac:x64          # Intel 芯片 dmg + zip
 说明：
 
 - 应用内置一份独立的 Node 24 运行时，因为数据库使用 `node:sqlite`，不依赖用户电脑上的 Node。
-- 「数据展示」模块执行 Python 绘图代码时，仍需要本机安装 Python 3（pandas / numpy / matplotlib / seaborn），
-  首次运行会在界面提示缺失的库；纯浏览、写作、方案设计等功能不需要 Python。
+- 「数据展示」模块执行 Python 绘图代码时，仍需要本机安装 Python 3（pandas / numpy / matplotlib / seaborn）。
+  请先在「工作目录」中创建虚拟环境（例如 `.venv`），在「Python 运行环境」中指定其解释器并在该环境中安装依赖；
+  界面会显示当前解释器并提示缺失的库。纯浏览、写作、方案设计等功能不需要 Python。
 - macOS 包未签名、未公证，所以首次打开需要上面提到的 Gatekeeper 放行步骤。

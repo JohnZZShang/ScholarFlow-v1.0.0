@@ -1,5 +1,13 @@
 import { Router } from 'express';
-import { getWorkspace, resolvedWorkspace, saveArtifact, saveWorkspace, WORKSPACE_MODULES } from '../lib/workspace.js';
+import {
+  detectPythonCandidates,
+  getWorkspace,
+  resolvedWorkspace,
+  saveArtifact,
+  saveWorkspace,
+  WORKSPACE_MODULES,
+} from '../lib/workspace.js';
+import { testPythonEnvironment } from '../lib/python.js';
 
 export const workspaceRouter = Router();
 
@@ -7,6 +15,7 @@ workspaceRouter.get('/', (req, res) => {
   res.json({
     ...resolvedWorkspace(),
     modules: WORKSPACE_MODULES,
+    platform: process.platform,
     desktop: Boolean(process.env.SCHOLARFLOW_DESKTOP),
     preview: process.env.SCHOLARFLOW_PREVIEW === '1',
     dataDir: process.env.SCHOLARFLOW_DATA_DIR || null,
@@ -21,8 +30,29 @@ workspaceRouter.put('/', (req, res) => {
     const result = saveWorkspace({
       root: req.body?.root,
       folders: req.body?.folders,
+      python: req.body?.python,
     });
     res.json(result);
+  } catch (err) {
+    res.status(err.status || 400).json({ error: err.message });
+  }
+});
+
+workspaceRouter.post('/python/detect', (req, res) => {
+  if (process.env.SCHOLARFLOW_PREVIEW === '1') {
+    return res.status(403).json({ error: '在线预览不执行 Python；请下载桌面版配置虚拟环境。' });
+  }
+  const root = req.body?.root !== undefined ? req.body.root : getWorkspace().root;
+  res.json({ candidates: detectPythonCandidates(root) });
+});
+
+workspaceRouter.post('/python/test', async (req, res) => {
+  if (process.env.SCHOLARFLOW_PREVIEW === '1') {
+    return res.status(403).json({ error: '在线预览不执行 Python；请下载桌面版配置虚拟环境。' });
+  }
+  try {
+    const python = req.body?.python !== undefined ? req.body.python : getWorkspace().python;
+    res.json(await testPythonEnvironment(python));
   } catch (err) {
     res.status(err.status || 400).json({ error: err.message });
   }

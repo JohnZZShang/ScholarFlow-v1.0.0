@@ -19,6 +19,7 @@ export default function Analyze() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);
   const [runs, setRuns] = useState([]);
+  const [workspace, setWorkspace] = useState(null);
   const [mode, setMode] = useState('templates');
   const [ai, setAi] = useState(null);
   const [chat, setChat] = useState([]);
@@ -36,6 +37,12 @@ export default function Analyze() {
   const [diffGroups, setDiffGroups] = useState([]);
   const [diffBusy, setDiffBusy] = useState(false);
   const [diffResult, setDiffResult] = useState(null);
+
+  useEffect(() => {
+    const refresh = () => api('/workspace').then(setWorkspace).catch(() => {});
+    window.addEventListener('scholarflow:workspace-updated', refresh);
+    return () => window.removeEventListener('scholarflow:workspace-updated', refresh);
+  }, []);
 
   const loadGroups = async (column) => {
     if (!datasetId || !column) return;
@@ -66,6 +73,7 @@ export default function Analyze() {
     loadDatasets().catch((e) => notify(e.message, 'error'));
     loadRuns();
     api('/analyze/ai-status').then(setAi).catch(() => {});
+    api('/workspace').then(setWorkspace).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -371,8 +379,37 @@ export default function Analyze() {
             ) : <div className="dim small">{t('选择数据集后生成建议。')}</div>}
             <hr className="divider" />
             <div className="small dim" style={{ lineHeight: 1.8 }}>
-              {t('提示：服务器 matplotlib 未安装中文字体，图中标签请使用英文，否则中文会显示为方块。代码在临时目录中执行，超时 30 秒。')}
+              {workspace?.resolved?.analyze
+                ? t('代码在 {dir} 中执行，超时 30 秒。图中标签请使用英文。', { dir: workspace.resolved.analyze })
+                : t('未设置工作目录时代码在应用临时目录中执行，超时 30 秒。图中标签请使用英文。')}
             </div>
+          </Panel>
+
+          <Panel title={t('Python 运行环境')} subtitle={t('使用工作目录中的虚拟环境')}>
+            {workspace?.preview ? (
+              <div className="small dim">{t('在线预览不执行 Python 代码；请下载桌面版配置虚拟环境。')}</div>
+            ) : (
+              <>
+                <div className="small" style={{ wordBreak: 'break-all' }}>
+                  {workspace?.pythonEffective
+                    ? t('当前解释器：{path}', { path: workspace.pythonEffective })
+                    : t('尚未配置 Python 解释器')}
+                </div>
+                <div className="dim small" style={{ marginTop: 6, wordBreak: 'break-all' }}>
+                  {workspace?.resolved?.analyze
+                    ? t('运行目录：{dir}', { dir: workspace.resolved.analyze })
+                    : t('未设置工作目录时使用应用临时目录')}
+                </div>
+                {workspace?.pythonEffective && (
+                  <div className="small" style={{ color: 'var(--green)', marginTop: 6 }}>
+                    {t('如缺少依赖，请在虚拟环境中安装 pandas / numpy / matplotlib / seaborn。')}
+                  </div>
+                )}
+                <Btn size="sm" className="mt-8" onClick={() => window.dispatchEvent(new Event('scholarflow:workspace'))}>
+                  {t('配置 Python 环境')}
+                </Btn>
+              </>
+            )}
           </Panel>
         </div>
 
@@ -688,6 +725,11 @@ export default function Analyze() {
                   <div className="row">
                     <Pill tone={result.ok ? 'green' : 'red'}>{result.ok ? t('运行成功') : t('运行失败')}</Pill>
                     <span className="dim small">{result.duration} ms</span>
+                    {result.python?.command && (
+                      <span className="dim small" title={result.python.command}>
+                        {t('解释器：{name}', { name: result.python.command.split(/[\\/]/).pop() })}
+                      </span>
+                    )}
                   </div>
                   {result.image && <a href={result.image} download="figure.png" className="small">{t('下载 PNG')}</a>}
                 </div>

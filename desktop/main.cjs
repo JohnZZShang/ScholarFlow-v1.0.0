@@ -345,6 +345,22 @@ function registerIpc() {
     return result.canceled || !result.filePaths.length ? null : result.filePaths[0];
   });
 
+  ipcMain.handle('sf:select-file', async (event, options = {}) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const config = {
+      title: typeof options.title === 'string' && options.title ? options.title : '选择文件',
+      defaultPath:
+        typeof options.defaultPath === 'string' && options.defaultPath
+          ? options.defaultPath
+          : app.getPath('home'),
+      buttonLabel: '使用此文件',
+      properties: ['openFile'],
+      ...(process.platform === 'win32' ? { filters: [{ name: 'Python', extensions: ['exe'] }] } : {}),
+    };
+    const result = win ? await dialog.showOpenDialog(win, config) : await dialog.showOpenDialog(config);
+    return result.canceled || !result.filePaths.length ? null : result.filePaths[0];
+  });
+
   ipcMain.handle('sf:open-path', async (event, target) => {
     if (typeof target !== 'string' || !target.trim()) return { ok: false, error: '路径为空' };
     const err = await shell.openPath(target);

@@ -299,6 +299,7 @@ analyzeRouter.post('/run', async (req, res, next) => {
         duration: result.duration,
         lang,
         image: imageName ? `data:image/png;base64,${result.image}` : null,
+        python: result.python || null,
       },
       savedPaths: [savedCodePath, savedImagePath].filter(Boolean),
     });

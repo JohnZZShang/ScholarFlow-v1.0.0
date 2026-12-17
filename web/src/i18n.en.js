@@ -223,6 +223,47 @@ export const EN = {
   '应用数据（数据库与运行缓存）': 'App data (database and run cache)',
   '读取中…': 'Loading…',
 
+  // python environment
+  'Python 运行环境': 'Python environment',
+  '绘图代码会在工作目录中运行。请指定一个已安装 pandas / numpy / matplotlib / seaborn 的虚拟环境解释器；留空时自动查找工作目录下的 .venv / venv / env。':
+    'Plot code runs inside the workspace. Choose an interpreter from a virtual environment with pandas / numpy / matplotlib / seaborn installed; leave blank to auto-detect .venv / venv / env under the workspace.',
+  'Python 解释器': 'Python interpreter',
+  'Windows 示例：D:\\ScholarFlow\\.venv\\Scripts\\python.exe；macOS / Linux：/path/to/ScholarFlow/.venv/bin/python':
+    'Windows example: D:\\ScholarFlow\\.venv\\Scripts\\python.exe; macOS / Linux: /path/to/ScholarFlow/.venv/bin/python',
+  '留空自动检测': 'Leave blank to auto-detect',
+  '选择文件': 'Choose file',
+  '自动检测虚拟环境': 'Auto-detect virtual environment',
+  '测试解释器与依赖': 'Test interpreter and packages',
+  '当前：{path}': 'Current: {path}',
+  '已选择': 'Selected',
+  '环境可用：Python {version} · matplotlib {matplotlib} · pandas {pandas}':
+    'Environment ready: Python {version} · matplotlib {matplotlib} · pandas {pandas}',
+  '缺少依赖：{list}': 'Missing packages: {list}',
+  '在虚拟环境中安装依赖（复制到终端执行）：': 'Install dependencies in the virtual environment (copy to a terminal):',
+  '复制安装命令': 'Copy install command',
+  '已检测到 {n} 个虚拟环境': 'Detected {n} virtual environment(s)',
+  '未在工作目录下发现 .venv / venv / env': 'No .venv / venv / env found under the workspace',
+  'Python 环境可用': 'Python environment is ready',
+  'Python 环境缺少依赖': 'Python environment is missing packages',
+  '浏览器中无法调用系统文件选择器，请直接粘贴解释器路径':
+    'The browser cannot open the system file picker; paste the interpreter path instead.',
+  '选择 Python 解释器': 'Choose Python interpreter',
+  '使用工作目录中的虚拟环境': 'Uses the virtual environment in the workspace',
+  '在线预览不执行 Python 代码；请下载桌面版配置虚拟环境。':
+    'The online preview does not run Python. Download the desktop app to configure a virtual environment.',
+  '当前解释器：{path}': 'Current interpreter: {path}',
+  '尚未配置 Python 解释器': 'No Python interpreter configured',
+  '运行目录：{dir}': 'Run directory: {dir}',
+  '未设置工作目录时使用应用临时目录': 'Uses the app temp directory when no workspace is set',
+  '如缺少依赖，请在虚拟环境中安装 pandas / numpy / matplotlib / seaborn。':
+    'If packages are missing, install pandas / numpy / matplotlib / seaborn in the virtual environment.',
+  '配置 Python 环境': 'Configure Python environment',
+  '代码在 {dir} 中执行，超时 30 秒。图中标签请使用英文。':
+    'Code runs in {dir} with a 30-second timeout. Use English labels in figures.',
+  '未设置工作目录时代码在应用临时目录中执行，超时 30 秒。图中标签请使用英文。':
+    'Without a workspace, code runs in the app temp directory with a 30-second timeout. Use English labels in figures.',
+  '解释器：{name}': 'Interpreter: {name}',
+
   // uninstall
   '卸载 ScholarFlow': 'Uninstall ScholarFlow',
   '卸载…': 'Uninstall…',

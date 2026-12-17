@@ -40,7 +40,7 @@
 
 ## 快速开始（Web 版）
 
-要求：Node.js 24（使用内置 `node:sqlite`）、npm。绘图功能另需本机 Python 3 及 pandas / numpy / matplotlib / seaborn。
+要求：Node.js 24（使用内置 `node:sqlite`）、npm。绘图功能另需本机 Python 3 及 pandas / numpy / matplotlib / seaborn；可在「工作目录」中指定该虚拟环境的解释器。
 
 ```bash
 npm install

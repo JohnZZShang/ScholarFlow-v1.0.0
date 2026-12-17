@@ -52,6 +52,14 @@ const EN = {
     'The online preview does not store model profiles or API keys. Download the desktop app to use LLMs.',
   '在线预览不写入服务器文件夹；请下载桌面版设置工作目录。':
     'The online preview does not write to server folders. Download the desktop app to set a workspace.',
+  '在线预览不执行 Python；请下载桌面版配置虚拟环境。':
+    'The online preview does not run Python. Download the desktop app to configure a virtual environment.',
+  'Python 解释器必须是绝对路径': 'The Python interpreter path must be absolute.',
+  '所选文件夹不是可识别的虚拟环境（缺少 Scripts/python.exe 或 bin/python）':
+    'The selected folder is not a recognizable virtual environment (missing Scripts/python.exe or bin/python).',
+  'Python 解释器路径不是文件': 'The Python interpreter path is not a file.',
+  'Python 解释器路径不存在，请先创建虚拟环境或检查路径':
+    'The Python interpreter path does not exist. Create a virtual environment or check the path.',
 
   // write
   '草稿不存在': 'Draft not found',

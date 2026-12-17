@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useI18n } from '../i18n';
-import { Btn, Modal, Field, Pill, Loading } from './UI';
+import { Btn, Modal, Field, Pill, Loading, CopyBtn } from './UI';
 
 const bridge = () => (typeof window === 'undefined' ? null : window.scholarflow);
 
@@ -14,6 +14,10 @@ export default function WorkspacePanel({ open, onClose, notify }) {
   const [busy, setBusy] = useState(false);
   const [appInfo, setAppInfo] = useState(null);
   const [uninstalling, setUninstalling] = useState(false);
+  const [python, setPython] = useState('');
+  const [pythonCandidates, setPythonCandidates] = useState([]);
+  const [pythonBusy, setPythonBusy] = useState('');
+  const [pythonTest, setPythonTest] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -22,6 +26,9 @@ export default function WorkspacePanel({ open, onClose, notify }) {
       setData(d);
       setRoot(d.root || '');
       setFolders(d.folders || {});
+      setPython(d.python || '');
+      setPythonCandidates(d.pythonCandidates || []);
+      setPythonTest(null);
       const app = bridge();
       if (app?.info) {
         try {
@@ -58,13 +65,68 @@ export default function WorkspacePanel({ open, onClose, notify }) {
     }
   };
 
+  const pickPython = async () => {
+    const app = bridge();
+    if (!app?.selectFile) {
+      notify(t('浏览器中无法调用系统文件选择器，请直接粘贴解释器路径'), 'error');
+      return;
+    }
+    const picked = await app.selectFile({
+      title: t('选择 Python 解释器'),
+      defaultPath: python || root || '',
+    });
+    if (!picked) return;
+    setPython(picked);
+    setPythonTest(null);
+  };
+
+  const detectPython = async () => {
+    try {
+      setPythonBusy('detect');
+      const d = await api('/workspace/python/detect', { method: 'POST', body: { root } });
+      const candidates = d.candidates || [];
+      setPythonCandidates(candidates);
+      if (candidates.length) {
+        setPython(candidates[0]);
+        setPythonTest(null);
+        notify(t('已检测到 {n} 个虚拟环境', { n: candidates.length }));
+      } else {
+        notify(t('未在工作目录下发现 .venv / venv / env'), 'error');
+      }
+    } catch (e) {
+      notify(e.message, 'error');
+    } finally {
+      setPythonBusy('');
+    }
+  };
+
+  const testPython = async () => {
+    try {
+      setPythonBusy('test');
+      const d = await api('/workspace/python/test', {
+        method: 'POST',
+        body: { python: python || undefined },
+      });
+      setPythonTest(d);
+      if (d.ok) notify(t('Python 环境可用'));
+      else notify(d.error || t('Python 环境缺少依赖'), 'error');
+    } catch (e) {
+      notify(e.message, 'error');
+    } finally {
+      setPythonBusy('');
+    }
+  };
+
   const save = async () => {
     try {
       setBusy(true);
-      const d = await api('/workspace', { method: 'PUT', body: { root, folders } });
+      const d = await api('/workspace', { method: 'PUT', body: { root, folders, python } });
       setData(d);
       setRoot(d.root || '');
       setFolders(d.folders || {});
+      setPython(d.python || '');
+      setPythonCandidates(d.pythonCandidates || []);
+      window.dispatchEvent(new Event('scholarflow:workspace-updated'));
       notify(t('工作目录已保存'));
     } catch (e) {
       notify(e.message, 'error');
@@ -77,10 +139,14 @@ export default function WorkspacePanel({ open, onClose, notify }) {
     if (!window.confirm(t('清空工作目录设置？已保存到磁盘的文件不会被删除。'))) return;
     try {
       setBusy(true);
-      const d = await api('/workspace', { method: 'PUT', body: { root: '', folders: {} } });
+      const d = await api('/workspace', { method: 'PUT', body: { root: '', folders: {}, python: '' } });
       setData(d);
       setRoot('');
       setFolders({});
+      setPython('');
+      setPythonCandidates([]);
+      setPythonTest(null);
+      window.dispatchEvent(new Event('scholarflow:workspace-updated'));
       notify(t('已清空工作目录设置'));
     } catch (e) {
       notify(e.message, 'error');
@@ -119,6 +185,11 @@ export default function WorkspacePanel({ open, onClose, notify }) {
 
   const modules = data?.modules || [];
   const resolved = data?.resolved || {};
+  const exampleRoot = data?.platform === 'win32' ? 'D:\\ScholarFlow' : '/path/to/ScholarFlow';
+  const setupCommand =
+    data?.platform === 'win32'
+      ? `cd /d "${root || exampleRoot}"\npython -m venv .venv\n.venv\\Scripts\\python -m pip install --upgrade pip\n.venv\\Scripts\\python -m pip install pandas numpy matplotlib seaborn`
+      : `cd "${root || exampleRoot}"\npython3 -m venv .venv\n.venv/bin/python -m pip install --upgrade pip\n.venv/bin/python -m pip install pandas numpy matplotlib seaborn`;
 
   return (
     <Modal open={open} title={t('工作目录')} onClose={onClose}>
@@ -156,6 +227,83 @@ export default function WorkspacePanel({ open, onClose, notify }) {
               <Btn size="sm" disabled={data?.preview} onClick={() => pick('root')}>{t('选择')}</Btn>
             </div>
           </Field>
+
+          <div className="settings-block" style={{ border: '1px solid var(--rule)', borderRadius: 12, padding: 14 }}>
+            <div className="settings-label">{t('Python 运行环境')}</div>
+            <p className="dim small" style={{ marginTop: 0 }}>
+              {t('绘图代码会在工作目录中运行。请指定一个已安装 pandas / numpy / matplotlib / seaborn 的虚拟环境解释器；留空时自动查找工作目录下的 .venv / venv / env。')}
+            </p>
+            <Field
+              label={t('Python 解释器')}
+              hint={t('Windows 示例：D:\\ScholarFlow\\.venv\\Scripts\\python.exe；macOS / Linux：/path/to/ScholarFlow/.venv/bin/python')}
+            >
+              <div className="row" style={{ gap: 8 }}>
+                <input
+                  className="input"
+                  style={{ flex: 1 }}
+                  value={python}
+                  placeholder={data?.pythonEffective || t('留空自动检测')}
+                  disabled={data?.preview}
+                  onChange={(e) => {
+                    setPython(e.target.value);
+                    setPythonTest(null);
+                  }}
+                />
+                <Btn size="sm" disabled={data?.preview} onClick={pickPython}>{t('选择文件')}</Btn>
+              </div>
+            </Field>
+
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <Btn size="sm" variant="ghost" disabled={data?.preview || !root} loading={pythonBusy === 'detect'}
+                onClick={detectPython}>{t('自动检测虚拟环境')}</Btn>
+              <Btn size="sm" variant="ghost" disabled={data?.preview} loading={pythonBusy === 'test'}
+                onClick={testPython}>{t('测试解释器与依赖')}</Btn>
+              {data?.pythonEffective && (
+                <span className="dim small" title={data.pythonEffective} style={{ wordBreak: 'break-all' }}>
+                  {t('当前：{path}', { path: data.pythonEffective })}
+                </span>
+              )}
+            </div>
+
+            {pythonCandidates.length > 0 && (
+              <div className="list mt-8">
+                {pythonCandidates.map((candidate) => (
+                  <div key={candidate} className="list-row" role="button" tabIndex={0}
+                    onClick={() => { setPython(candidate); setPythonTest(null); }}>
+                    <span className="mono small" style={{ wordBreak: 'break-all' }}>{candidate}</span>
+                    {python === candidate && <Pill tone="teal">{t('已选择')}</Pill>}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {pythonTest && (
+              <div className="panel tight mt-12" style={{ background: 'var(--panel-2)' }}>
+                {pythonTest.ok ? (
+                  <div className="small" style={{ color: 'var(--green)' }}>
+                    {t('环境可用：Python {version} · matplotlib {matplotlib} · pandas {pandas}', {
+                      version: pythonTest.version || '—',
+                      matplotlib: pythonTest.packages?.matplotlib || '—',
+                      pandas: pythonTest.packages?.pandas || '—',
+                    })}
+                  </div>
+                ) : (
+                  <div className="small" style={{ color: 'var(--danger)' }}>
+                    {pythonTest.error || t('缺少依赖：{list}', { list: (pythonTest.missing || []).join(', ') })}
+                  </div>
+                )}
+                {pythonTest.command && (
+                  <div className="dim small mono" style={{ marginTop: 6, wordBreak: 'break-all' }}>{pythonTest.command}</div>
+                )}
+              </div>
+            )}
+
+            <div className="small dim" style={{ marginTop: 12, marginBottom: 6 }}>
+              {t('在虚拟环境中安装依赖（复制到终端执行）：')}
+            </div>
+            <pre className="log" style={{ maxHeight: 130 }}>{setupCommand}</pre>
+            <CopyBtn text={setupCommand} label={t('复制安装命令')} />
+          </div>
 
           <div className="ws-grid">
             {modules.map((m) => {
