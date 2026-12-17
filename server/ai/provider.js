@@ -151,8 +151,37 @@ export function maskKey(key) {
 
 function stripFence(text) {
   const trimmed = String(text || '').trim();
-  const match = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
-  return match ? match[1].trim() : trimmed;
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const candidate = fenced ? fenced[1].trim() : trimmed;
+  if ((candidate.startsWith('{') && candidate.endsWith('}')) || (candidate.startsWith('[') && candidate.endsWith(']'))) {
+    return candidate;
+  }
+  const start = candidate.search(/[\[{]/);
+  if (start < 0) return candidate;
+  const open = candidate[start];
+  const close = open === '{' ? '}' : ']';
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < candidate.length; i += 1) {
+    const ch = candidate[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      continue;
+    }
+    if (ch === open) depth += 1;
+    else if (ch === close) {
+      depth -= 1;
+      if (depth === 0) return candidate.slice(start, i + 1);
+    }
+  }
+  return candidate;
 }
 
 async function requestOpenAI({ baseUrl, apiKey, model, messages, temperature, jsonMode, signal }) {

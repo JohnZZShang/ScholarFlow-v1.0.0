@@ -263,6 +263,18 @@ export const EN = {
   '未设置工作目录时代码在应用临时目录中执行，超时 30 秒。图中标签请使用英文。':
     'Without a workspace, code runs in the app temp directory with a 30-second timeout. Use English labels in figures.',
   '解释器：{name}': 'Interpreter: {name}',
+  'PyPI 官方源': 'Official PyPI',
+  '清华镜像': 'Tsinghua mirror',
+  '阿里云镜像': 'Aliyun mirror',
+  '创建虚拟环境并安装依赖': 'Create virtual environment and install packages',
+  '正在安装…': 'Installing…',
+  '首次安装需要几分钟，请保持窗口打开。': 'The first install may take a few minutes. Keep this window open.',
+  '绘图环境已就绪': 'Plotting environment is ready',
+  '安装失败': 'Installation failed',
+  '请先设置工作目录，再创建虚拟环境。': 'Set a workspace before creating a virtual environment.',
+  '工作目录与解释器设置': 'Workspace and interpreter settings',
+  '模型返回的内容无法解析为绘图代码，请重试或换一个模型':
+    'The model response could not be parsed into plotting code. Try again or switch models.',
 
   // uninstall
   '卸载 ScholarFlow': 'Uninstall ScholarFlow',

@@ -5,6 +5,7 @@ import { all, one, run, now, json, RUNS_DIR } from '../db.js';
 import { parseCsv, inferColumns, buildTemplates, suggestChart } from '../lib/templates.js';
 import { runDifferential, differentialCsv, volcanoCode, volcanoSvg, pickDefaultGroups } from '../lib/differential.js';
 import { runPython, hasR } from '../lib/python.js';
+import { parsePlotModelOutput } from '../lib/plot-output.js';
 import { callChat, resolveConfig } from '../ai/provider.js';
 import { saveArtifact } from '../lib/workspace.js';
 
@@ -337,14 +338,14 @@ analyzeRouter.delete('/runs/:id', (req, res) => {
    ------------------------------------------------------------------ */
 
 const PLOT_SYSTEM = `你是 ScholarFlow 的科研绘图助手，服务对象是本科生与低年级研究生。
-运行环境固定为：Python 3，已安装 pandas、numpy、matplotlib、seaborn；当前工作目录有一个 data.csv。
+运行环境为 Python 3，通常已安装 pandas、numpy、matplotlib、seaborn；当前工作目录有一个 data.csv。用户也可以在工作目录的虚拟环境中安装其他依赖。
 平台会在代码执行后自动保存当前 figure，因此代码里不要调用 plt.show() 或 plt.savefig()。
 硬性要求：
-1. 只使用上述库，禁止联网、读取 data.csv 之外的文件、安装依赖。
-2. 轴标签、图例、标题使用英文（服务器没有中文字体）。
+1. 只使用上述库，禁止联网、读取 data.csv 之外的文件、在代码中安装依赖。
+2. 如运行环境缺少中文字体，轴标签、图例、标题请使用英文。
 3. 代码必须完整、可直接运行，包含必要的 import、取数、绘图与样式设置。
 4. 不得修改 data.csv，不得编造列名；列名必须来自给定的数据结构。
-5. 输出严格 JSON：{"reply": "给用户的中文说明（2-4 句，说明改了什么、为什么）", "code": "完整 Python 代码"}，不要输出 Markdown 代码块。`;
+5. 输出格式：先写 2-4 句中文说明，再输出一个用三个反引号包裹的 python 代码块，包含完整代码；不要输出 JSON。`;
 
 function datasetContext(datasetId) {
   if (!datasetId) return null;
@@ -360,18 +361,6 @@ function datasetContext(datasetId) {
     categorical: types.categorical,
     preview: parsed.rows.slice(0, 5),
   };
-}
-
-function parseModelJson(content) {
-  const text = String(content || '').trim();
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const raw = fenced ? fenced[1] : text;
-  try {
-    const data = JSON.parse(raw);
-    return { reply: String(data.reply || '').trim(), code: String(data.code || '').trim() };
-  } catch {
-    return null;
-  }
 }
 
 function guardCode(code) {
@@ -437,8 +426,8 @@ analyzeRouter.post('/chat', async (req, res) => {
         { role: 'user', content: user },
       ],
     });
-    const parsed = parseModelJson(content);
-    if (!parsed) return res.status(502).json({ error: '模型返回的内容不是合法 JSON，请重试' });
+    const parsed = parsePlotModelOutput(content);
+    if (!parsed) return res.status(502).json({ error: '模型返回的内容无法解析为绘图代码，请重试或换一个模型' });
     const problem = guardCode(parsed.code);
     if (problem) return res.status(502).json({ error: problem });
     res.json({ ...parsed, modelName: config.name });
@@ -464,7 +453,7 @@ analyzeRouter.post('/replicate', async (req, res) => {
     '使用当前数据集可用的列；如果样例需要的列不存在，选择最接近的列并在 reply 中说明。',
     `数据集信息：${JSON.stringify(context)}`,
     note ? `用户补充要求：${note}` : '',
-    '只输出 JSON，包含 reply 与 code。',
+    '先写 2-4 句中文说明，再输出一个用三个反引号包裹的 python 代码块；不要输出 JSON。',
   ].filter(Boolean).join('\n');
 
   try {
@@ -486,8 +475,8 @@ analyzeRouter.post('/replicate', async (req, res) => {
         },
       ],
     });
-    const parsed = parseModelJson(content);
-    if (!parsed) return res.status(502).json({ error: '模型返回的内容不是合法 JSON，请重试' });
+    const parsed = parsePlotModelOutput(content);
+    if (!parsed) return res.status(502).json({ error: '模型返回的内容无法解析为绘图代码，请重试或换一个模型' });
     const problem = guardCode(parsed.code);
     if (problem) return res.status(502).json({ error: problem });
     res.json({ ...parsed, modelName: config.name });

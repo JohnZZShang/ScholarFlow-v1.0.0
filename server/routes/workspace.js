@@ -8,6 +8,7 @@ import {
   WORKSPACE_MODULES,
 } from '../lib/workspace.js';
 import { testPythonEnvironment } from '../lib/python.js';
+import { getPythonSetup, startPythonSetup } from '../lib/python-setup.js';
 
 export const workspaceRouter = Router();
 
@@ -36,6 +37,31 @@ workspaceRouter.put('/', (req, res) => {
   } catch (err) {
     res.status(err.status || 400).json({ error: err.message });
   }
+});
+
+workspaceRouter.post('/python/setup', (req, res) => {
+  if (process.env.SCHOLARFLOW_PREVIEW === '1') {
+    return res.status(403).json({ error: '在线预览不执行 Python；请下载桌面版配置虚拟环境。' });
+  }
+  try {
+    const job = startPythonSetup({
+      root: req.body?.root,
+      indexUrl: req.body?.indexUrl,
+      packages: req.body?.packages,
+    });
+    res.status(202).json({ jobId: job.id });
+  } catch (err) {
+    res.status(err.status || 400).json({ error: err.message });
+  }
+});
+
+workspaceRouter.get('/python/setup/:jobId', (req, res) => {
+  if (process.env.SCHOLARFLOW_PREVIEW === '1') {
+    return res.status(403).json({ error: '在线预览不执行 Python；请下载桌面版配置虚拟环境。' });
+  }
+  const job = getPythonSetup(req.params.jobId);
+  if (!job) return res.status(404).json({ error: '安装任务不存在或已过期' });
+  res.json(job);
 });
 
 workspaceRouter.post('/python/detect', (req, res) => {

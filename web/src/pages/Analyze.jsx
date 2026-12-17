@@ -20,6 +20,11 @@ export default function Analyze() {
   const [result, setResult] = useState(null);
   const [runs, setRuns] = useState([]);
   const [workspace, setWorkspace] = useState(null);
+  const [setupJob, setSetupJob] = useState(null);
+  const [setupStatus, setSetupStatus] = useState('idle');
+  const [setupLogs, setSetupLogs] = useState([]);
+  const [setupIndex, setSetupIndex] = useState('https://pypi.org/simple');
+  const [setupError, setSetupError] = useState('');
   const [mode, setMode] = useState('templates');
   const [ai, setAi] = useState(null);
   const [chat, setChat] = useState([]);
@@ -43,6 +48,57 @@ export default function Analyze() {
     window.addEventListener('scholarflow:workspace-updated', refresh);
     return () => window.removeEventListener('scholarflow:workspace-updated', refresh);
   }, []);
+
+  const startPythonSetup = async () => {
+    if (setupStatus === 'running') return;
+    try {
+      setSetupStatus('running');
+      setSetupError('');
+      setSetupLogs([]);
+      setSetupJob(null);
+      const data = await api('/workspace/python/setup', {
+        method: 'POST',
+        body: { indexUrl: setupIndex },
+      });
+      setSetupJob(data.jobId);
+    } catch (e) {
+      setSetupStatus('error');
+      setSetupError(e.message);
+      notify(e.message, 'error');
+    }
+  };
+
+  useEffect(() => {
+    if (!setupJob || setupStatus !== 'running') return undefined;
+    let stopped = false;
+    const tick = async () => {
+      try {
+        const data = await api(`/workspace/python/setup/${setupJob}`);
+        if (stopped) return;
+        setSetupLogs(data.logs || []);
+        if (data.status === 'running') return;
+        setSetupStatus(data.status);
+        if (data.status === 'done') {
+          setSetupError('');
+          api('/workspace').then(setWorkspace).catch(() => {});
+          notify(t('绘图环境已就绪'));
+        } else {
+          setSetupError(data.error || t('安装失败'));
+          notify(data.error || t('安装失败'), 'error');
+        }
+      } catch (e) {
+        if (stopped) return;
+        setSetupStatus('error');
+        setSetupError(e.message);
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 1500);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [setupJob, setupStatus]);
 
   const loadGroups = async (column) => {
     if (!datasetId || !column) return;
@@ -405,8 +461,57 @@ export default function Analyze() {
                     {t('如缺少依赖，请在虚拟环境中安装 pandas / numpy / matplotlib / seaborn。')}
                   </div>
                 )}
-                <Btn size="sm" className="mt-8" onClick={() => window.dispatchEvent(new Event('scholarflow:workspace'))}>
-                  {t('配置 Python 环境')}
+
+                {workspace?.root ? (
+                  <>
+                    <div className="row mt-8" style={{ gap: 8, flexWrap: 'wrap' }}>
+                      <select
+                        className="input"
+                        style={{ flex: 1, minWidth: 150 }}
+                        value={setupIndex}
+                        disabled={setupStatus === 'running'}
+                        onChange={(e) => setSetupIndex(e.target.value)}
+                      >
+                        <option value="https://pypi.org/simple">{t('PyPI 官方源')}</option>
+                        <option value="https://pypi.tuna.tsinghua.edu.cn/simple">{t('清华镜像')}</option>
+                        <option value="https://mirrors.aliyun.com/pypi/simple">{t('阿里云镜像')}</option>
+                      </select>
+                      <Btn
+                        size="sm"
+                        loading={setupStatus === 'running'}
+                        disabled={setupStatus === 'running'}
+                        onClick={startPythonSetup}
+                      >
+                        {setupStatus === 'running' ? t('正在安装…') : t('创建虚拟环境并安装依赖')}
+                      </Btn>
+                    </div>
+                    {setupStatus === 'running' && (
+                      <div className="dim small" style={{ marginTop: 6 }}>
+                        {t('首次安装需要几分钟，请保持窗口打开。')}
+                      </div>
+                    )}
+                    {setupStatus === 'error' && (
+                      <div className="small" style={{ color: 'var(--danger)', marginTop: 6 }}>{setupError}</div>
+                    )}
+                    {setupStatus === 'done' && (
+                      <div className="small" style={{ color: 'var(--green)', marginTop: 6 }}>
+                        {t('绘图环境已就绪')}
+                      </div>
+                    )}
+                    {setupLogs.length > 0 && (
+                      <pre className="log" style={{ maxHeight: 150, marginTop: 8 }}>
+                        {setupLogs.slice(-12).join('\n')}
+                      </pre>
+                    )}
+                  </>
+                ) : (
+                  <div className="small dim" style={{ marginTop: 8 }}>
+                    {t('请先设置工作目录，再创建虚拟环境。')}
+                  </div>
+                )}
+
+                <Btn size="sm" variant="ghost" className="mt-8" onClick={() => window.dispatchEvent(new Event('scholarflow:workspace'))}>
+                  {t('工作目录与解释器设置')}
                 </Btn>
               </>
             )}

@@ -60,6 +60,17 @@ const EN = {
   'Python 解释器路径不是文件': 'The Python interpreter path is not a file.',
   'Python 解释器路径不存在，请先创建虚拟环境或检查路径':
     'The Python interpreter path does not exist. Create a virtual environment or check the path.',
+  '请先设置工作目录': 'Set a workspace first.',
+  '未找到系统 Python 3，请先安装 Python 并确保 python 或 python3 可在终端运行':
+    'No system Python 3 found. Install Python and make sure python or python3 is available in the terminal.',
+  '一次最多安装 40 个包': 'At most 40 packages can be installed at once.',
+  'pip 镜像地址必须以 http:// 或 https:// 开头':
+    'The pip mirror URL must start with http:// or https://.',
+  '虚拟环境创建完成，但未找到 Python 解释器':
+    'The virtual environment was created but no Python interpreter was found.',
+  '安装任务不存在或已过期': 'The installation job does not exist or has expired.',
+  '模型返回的内容无法解析为绘图代码，请重试或换一个模型':
+    'The model response could not be parsed into plotting code. Try again or switch models.',
 
   // write
   '草稿不存在': 'Draft not found',
